@@ -3,55 +3,71 @@ import { createRoot } from "react-dom/client";
 
 const API = "http://localhost:8000";
 
+async function jsonRequest(path, options = {}) {
+  const response = await fetch(`${API}${path}`, {
+    ...options,
+    headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+  });
+  if (!response.ok) throw new Error(`Request failed (${response.status})`);
+  return response.json();
+}
+
 function App() {
-  const [token, setToken] = useState("");
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
+  const [name, setName] = useState("");
+  const [gstin, setGstin] = useState("");
+  const [fp, setFp] = useState("112025");
   const [periodId, setPeriodId] = useState("");
   const [items, setItems] = useState([]);
   const [error, setError] = useState("");
 
-  async function login(event) {
+  async function createPeriod(event) {
     event.preventDefault();
     setError("");
-    const response = await fetch(`${API}/api/auth/token`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, password }),
-    });
-    if (!response.ok) return setError("Login failed");
-    setToken((await response.json()).token);
+    try {
+      const client = await jsonRequest("/api/clients", {
+        method: "POST", body: JSON.stringify({ name }),
+      });
+      const g = await jsonRequest(`/api/clients/${client.id}/gstins`, {
+        method: "POST", body: JSON.stringify({ gstin }),
+      });
+      const period = await jsonRequest(`/api/gstins/${g.id}/periods`, {
+        method: "POST", body: JSON.stringify({ fp }),
+      });
+      setPeriodId(period.id);
+    } catch (e) {
+      setError(e.message);
+    }
   }
 
   async function loadItems(event) {
     event.preventDefault();
     setError("");
-    const response = await fetch(`${API}/api/periods/${periodId}/items`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (!response.ok) return setError("Could not load items");
-    setItems(await response.json());
-  }
-
-  if (!token) {
-    return (
-      <form onSubmit={login}>
-        <h1>GST ITC Resolution Workspace</h1>
-        <input placeholder="Username" value={username} onChange={(e) => setUsername(e.target.value)} />
-        <input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} />
-        <button type="submit">Sign in</button>
-        {error && <p role="alert">{error}</p>}
-      </form>
-    );
+    try {
+      setItems(await jsonRequest(`/api/periods/${periodId}/items`));
+    } catch (e) {
+      setError(e.message);
+    }
   }
 
   return (
     <main>
-      <h1>Mismatch items</h1>
+      <h1>GST ITC Resolution Workspace</h1>
+      <p>No login yet — sign-in and sign-out will be added later.</p>
+
+      <form onSubmit={createPeriod}>
+        <h2>New client period</h2>
+        <input placeholder="Client name" value={name} onChange={(e) => setName(e.target.value)} />
+        <input placeholder="GSTIN" value={gstin} onChange={(e) => setGstin(e.target.value)} />
+        <input placeholder="Return period (MMYYYY)" value={fp} onChange={(e) => setFp(e.target.value)} />
+        <button type="submit">Create</button>
+      </form>
+
       <form onSubmit={loadItems}>
+        <h2>Mismatch items</h2>
         <input placeholder="Period id" value={periodId} onChange={(e) => setPeriodId(e.target.value)} />
         <button type="submit">Load</button>
       </form>
+
       <table>
         <thead><tr><th>Bucket</th><th>Status</th><th>Owner</th><th>Due</th></tr></thead>
         <tbody>
