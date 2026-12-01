@@ -1,183 +1,40 @@
 # GST ITC Resolution Tool
 
-A tool for CA firms that compares GSTR-2B with a client's purchase register, shows every
-mismatch, tracks each one until it is fixed, and warns before filing if the planned
-credit exceeds what 2B supports. Matching is deterministic code — no LLM decides a match
-or eligibility.
+CA-firm tool: compare **GSTR-2B** with a client's purchase register, track every mismatch
+to resolution, and warn before filing. Deterministic matching; no LLM decides matches or
+eligibility; a CA reviews and signs. **No login yet.**
 
-Repo: https://github.com/Ayush24katiyar/gst-agent
-
-Production layout: `packages/recon_core` (parsers + matcher), `apps/api` (FastAPI
-workspace), `apps/web` (React/Vite), `infra` (Docker Compose + Postgres RLS),
-`alembic.ini` (migrations), `main.py` (FastAPI CLI entrypoint).
-
-**Auth note:** there is no login or logout yet. The API runs in single-tenant mode and
-needs no token. Sign-in/out and multi-tenancy will be added later.
-
-## Quick start
+## Setup (under 10 lines)
 
 ```powershell
-uv sync
-uv run fastapi dev
-# open http://localhost:8000/docs  (health: http://localhost:8000/health)
+uv sync                                  # Python backend + recon_core
+uv run fastapi dev                       # API on http://localhost:8000  (/docs, /health)
+npm install                              # one-time, at repo root
+npm run app:dev                          # private app on http://localhost:3001
+npm run site:dev                         # marketing site on http://localhost:3000
 ```
 
-Web UI (optional):
+Backend tests/lint: `python -m pytest -q` · `python -m ruff check packages apps/api tools tests`
+Site build + SEO check: `npm run site:build` · `node apps/site/scripts/check-seo.mjs`
+Full Docker stack: `docker compose -f infra/docker-compose.yml up --build`
+DB migrations: `alembic upgrade head`
 
-```powershell
-cd apps/web
-npm install
-npm run dev      # usually http://localhost:5173
+## Layout
+
+```
+packages/recon_core   matching core, no web/db deps      apps/api   FastAPI (routers/services)
+apps/app              private app (Next.js, noindex)     apps/site  public site (Next.js SSG)
+docs                  domain notes, architecture, seo    infra      Docker + Postgres RLS
 ```
 
-## 1. Requirements
+## Read next
 
-- Python 3.12 and [uv](https://docs.astral.sh/uv/) (`pip install uv`)
-- Node.js 18+ (only for the web UI)
-- Docker Desktop (only for the full Postgres/Redis/MinIO stack)
+`PROJECT_BRIEF.md` · `WHAT_NOT_TO_DO.md` · `docs/architecture.md` · `docs/domain-notes.md`
+· `docs/seo.md`. Sample/anonymised data tooling is in `tools/`; tests in `tests/`.
+`.env.example` lists every setting (no secrets committed).
 
-## 2. Install
+## Caveats
 
-```powershell
-uv sync
-```
-
-Creates `.venv`, installs FastAPI, SQLAlchemy, Pydantic, the Postgres driver, Alembic
-and the local `recon_core` package from `packages/`.
-
-## 3. Start the API
-
-```powershell
-uv run fastapi dev          # development, auto-reload, http://127.0.0.1:8000
-uv run fastapi run          # production-style, no reload
-uv run uvicorn main:app     # plain uvicorn also works
-```
-
-`main.py` at the repo root re-exports `app`, so the FastAPI CLI discovers `main:app`
-automatically. Add `--port 8123` to change the port.
-
-- Swagger UI: http://localhost:8000/docs
-- Health check: http://localhost:8000/health
-- On first start the app creates SQLite database `gst_agent.db` in the project root
-  and a single local firm record.
-
-To create the schema with Alembic instead of auto-create:
-
-```powershell
-alembic upgrade head
-```
-
-To use Postgres instead of SQLite:
-
-```powershell
-$env:DATABASE_URL = "postgresql+psycopg://gst:gst_local_only@localhost:5432/gst_agent"
-```
-
-## 4. Start the web UI
-
-The frontend lives in **`apps/web/`** (React + Vite). Its main screen is
-`apps/web/src/main.jsx`.
-
-```powershell
-cd apps/web
-npm install
-npm run dev      # dev server
-npm run build    # production bundle in apps/web/dist
-```
-
-The screen can create a client/GSTIN/period and load that period's mismatch items —
-no login needed.
-
-## 5. Start the whole stack (Docker)
-
-```powershell
-docker compose -f infra/docker-compose.yml up --build
-```
-
-Brings up Postgres, Redis, MinIO and the API on port 8000. `infra/row_level_security.sql`
-enables row-level security on every tenant table; the API sets `app.firm_id` for the
-single local tenant.
-
-## 6. API walkthrough
-
-No authorization header is needed.
-
-| Method | Path | What it does |
-| --- | --- | --- |
-| GET | `/health` | Readiness check |
-| POST | `/api/clients` | Create a client |
-| GET | `/api/clients` | List clients |
-| POST | `/api/clients/{id}/gstins` | Add a GSTIN to a client |
-| POST | `/api/gstins/{id}/periods` | Create a return period |
-| POST | `/api/periods/{id}/uploads?kind=2b\|books` | Upload and parse 2B JSON / register CSV/XLSX |
-| POST | `/api/periods/{id}/match-runs` | Run the deterministic matcher |
-| GET | `/api/periods/{id}/items?bucket=` | List mismatch items |
-| GET | `/api/periods/{id}/pairs` | List match decisions with reasons |
-| PATCH | `/api/items/{id}` | Set owner/status/notes/due date (writes an audit event) |
-| GET | `/api/items/{id}/events` | Append-only audit log |
-| POST | `/api/periods/{id}/claims/check` | Pre-filing warning |
-| GET | `/api/periods/{id}/export` | Download items as CSV |
-| DELETE | `/api/clients/{id}` | Delete a client and all its data |
-
-PowerShell walkthrough:
-
-```powershell
-# 1. client -> GSTIN -> period
-$client = Invoke-RestMethod -Method Post -Uri http://localhost:8000/api/clients `
-  -ContentType application/json -Body '{"name":"Client A"}'
-$gstin = Invoke-RestMethod -Method Post -Uri "http://localhost:8000/api/clients/$($client.id)/gstins" `
-  -ContentType application/json -Body '{"gstin":"27AAAAA0000A1Z0"}'
-$period = Invoke-RestMethod -Method Post -Uri "http://localhost:8000/api/gstins/$($gstin.id)/periods" `
-  -ContentType application/json -Body '{"fp":"112025"}'
-
-# 2. upload GSTR-2B JSON and the purchase register
-curl.exe -X POST -F "file=@path\to\gstr2b.json" `
-  "http://localhost:8000/api/periods/$($period.id)/uploads?kind=2b"
-curl.exe -X POST -F "file=@path\to\purchase_register.csv" `
-  "http://localhost:8000/api/periods/$($period.id)/uploads?kind=books"
-
-# 3. match, then work the items
-Invoke-RestMethod -Method Post -Uri "http://localhost:8000/api/periods/$($period.id)/match-runs"
-Invoke-RestMethod -Uri "http://localhost:8000/api/periods/$($period.id)/items"
-Invoke-RestMethod -Method Patch -Uri "http://localhost:8000/api/items/ITEM_ID" `
-  -ContentType application/json -Body '{"status":"chased","owner":"Supplier contact"}'
-Invoke-RestMethod -Uri "http://localhost:8000/api/items/ITEM_ID/events"
-
-# 4. pre-filing check and export
-Invoke-RestMethod -Method Post -Uri "http://localhost:8000/api/periods/$($period.id)/claims/check" `
-  -ContentType application/json -Body '{"planned_credit":150000}'
-curl.exe -s "http://localhost:8000/api/periods/$($period.id)/export" -o items.csv
-```
-
-The pre-filing formula is provisional and marked UNVERIFIED in `docs/domain-notes.md` —
-a CA must verify it before a pilot. Real client data must be anonymised first; never
-paste it into an AI tool.
-
-## 7. Development commands (local files are gitignored)
-
-```powershell
-python tools/synth_gen.py                      # regenerate synthetic fixtures
-python -m pytest -q                            # golden, matcher, property and API tests
-python -m ruff check packages apps/api tools tests
-python -m mypy packages apps/api
-python tools/score_matcher.py --two-b tests/synthetic/sample_2b.json `
-  --books tests/synthetic/sample_purchase_register.csv `
-  --truth tests/synthetic/ground_truth.json
-python tools/anonymise.py original.csv anonymised.csv --mapping private/map.json --names "Acme Traders"
-```
-
-## 8. Current status
-
-- Phases 1–3 built: dual-schema 2B parser, four-tier deterministic matcher, FastAPI
-  workspace with append-only audit log, provisional pre-filing check, CSV export.
-- Login/logout and multi-tenant switching are intentionally deferred; the API is
-  single-tenant and needs no token.
-- Still needed before pilot: a real anonymised partner 2B + register, ~200 CA-labelled
-  rows to agree the precision bar, CA sign-off on the pre-filing formula, and one real
-  client-month run.
-
-## 9. Troubleshooting
-
-- `404 Not found` from an id-based endpoint — that id does not exist.
-- `no such table` — start the API once (it creates tables) or run `alembic upgrade head`.
-- `fastapi` command not found — re-run `uv sync`; `fastapi[standard]` provides the CLI.
+Pricing, final domain, and a CA-verified pre-filing formula are **not** finalised. No tax
+rule is asserted as fact unless marked VERIFIED in `docs/domain-notes.md`. The app never
+gives legal advice or files anything.
