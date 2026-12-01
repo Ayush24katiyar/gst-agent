@@ -2,7 +2,8 @@ FROM python:3.12-slim
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
 COPY packages ./packages
-COPY apps ./apps
+COPY apps/__init__.py ./apps/__init__.py
+COPY apps/api ./apps/api
 RUN pip install uv && uv sync --frozen --no-dev
 ENV PATH="/app/.venv/bin:$PATH"
 EXPOSE 8000
