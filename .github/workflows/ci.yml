@@ -1,0 +1,35 @@
+name: CI
+
+on: [push, pull_request]
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --dev
+
+      # Section 8.6, gate 1: lint and type check
+      - run: uv run ruff check packages apps/api tools tests
+      - run: uv run mypy packages apps/api
+
+      # Gate 2: unit, golden and property tests
+      - name: pytest (log captured for the sensitive-data scan)
+        run: uv run pytest -q 2>&1 | tee pytest.log
+      - name: gate 5 - no GSTINs in logs
+        run: |
+          python -c "import re,pathlib,sys; t=pathlib.Path('pytest.log').read_text(encoding='utf-8'); p=re.compile(r'\b\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]\b'); print('GSTIN-like string in log' if p.search(t) else 'log clean'); sys.exit(bool(p.search(t)))"
+
+      # Gate 3: matcher regression on the synthetic answer key
+      - run: |
+          uv run python tools/score_matcher.py \
+            --two-b tests/synthetic/sample_2b.json \
+            --books tests/synthetic/sample_purchase_register.csv \
+            --truth tests/synthetic/ground_truth.json \
+            --min-precision 1.0 --max-review 3
+
+  # Gate 4 is covered by tests/api/test_workspace.py (cross-firm access on every endpoint).
+  # Gate 6 (dependency vulnerability check) is added with the security review in Phase 6.

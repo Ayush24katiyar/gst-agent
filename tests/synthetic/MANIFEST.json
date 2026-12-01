@@ -1,0 +1,24 @@
+{
+  "files": {
+    "sample_2b.json": {
+      "sha256": "15e43de40da3c84d59ac8ea68a284b5b7ac6bee688805c51eeb8a019ac85c28d",
+      "bytes": 10905
+    },
+    "sample_purchase_register.csv": {
+      "sha256": "c39da53c05f77a9341f2911302559f795b290f7d0d6d85b0a5b534986d34c520",
+      "bytes": 1993
+    },
+    "sample_purchase_register.xlsx": {
+      "sha256": "acfed5f6e51d4b49278460464b0a19e3911ef4769da4cea5c49afbe4152003c8",
+      "bytes": 6107
+    },
+    "expected_reconciliation.csv": {
+      "sha256": "15c86cb056c379f98e67bc785f84c87fd0d1e0900f073d534dfa721516cb81b1",
+      "bytes": 1521
+    },
+    "ground_truth.json": {
+      "sha256": "45b16aec3f5a1b0c8b888e614433d48ab2636c1b817627431e0cbaab6b5b4362",
+      "bytes": 6870
+    }
+  }
+}

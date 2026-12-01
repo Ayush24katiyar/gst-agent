@@ -25,11 +25,22 @@ private/
 # Large official installer archive (extracted contents are kept instead)
 docs/reference/Matching_Offline_Tool.zip
 
-# Documentation and development-only files - not needed in production
-*.md
-!/README.md
-docs/
-tests/
-tools/
-.github/
-apps/api/migrations/README
+# Local env files
+.env
+.env.local
+.env.*.local
+
+# Next.js build output
+.next/
+out/
+.vercel/
+
+# Test/build artefacts
+coverage/
+playwright-report/
+test-results/
+
+# Large reference binaries (see docs/reference/SOURCES.md for download URLs)
+docs/reference/*.pdf
+docs/reference/official_templates/*.pdf
+docs/reference/official_templates/*.xlsx
