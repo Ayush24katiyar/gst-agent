@@ -32,3 +32,6 @@ tests/
 tools/
 .github/
 apps/api/migrations/README
+
+# Node dependencies
+node_modules/
