@@ -1,0 +1,33 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments and caches
+.venv
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+*.db
+
+# Client data and reverse mappings - never commit
+tests/labeled/*
+!tests/labeled/.gitkeep
+private/
+*.mapping.json
+*anonymisation-map.json
+
+# Large official installer archive (extracted contents are kept instead)
+docs/reference/Matching_Offline_Tool.zip
+
+# Documentation and development-only files - not needed in production
+*.md
+docs/
+tests/
+tools/
+.github/
+apps/api/migrations/README

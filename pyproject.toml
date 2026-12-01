@@ -1,0 +1,42 @@
+[project]
+name = "gst-agent"
+version = "0.1.0"
+description = "Deterministic GST ITC reconciliation of GSTR-2B against purchase registers"
+authors = [
+    { name = "Ayush Katiyar", email = "ayush24katiyar@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "alembic>=1.13.0",
+    "fastapi[standard]>=0.165.0",
+    "httpx>=0.27.0",
+    "psycopg[binary]>=3.2.0",
+    "pydantic>=2.10.0",
+    "sqlalchemy>=2.0.0",
+]
+
+[dependency-groups]
+dev = [
+    "hypothesis>=6.120.0",
+    "mypy>=1.13.0",
+    "openpyxl>=3.1.5",
+    "ruff>=0.9.0",
+    "types-openpyxl>=3.1.0",
+    "pypdf>=5.0.0",
+    "pytest>=8.3.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.12.0,<0.13.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "recon_core"
+module-root = "packages"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff.lint]
+# FastAPI intentionally uses Depends()/File() in argument defaults.
+ignore = ["B008"]
