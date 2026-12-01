@@ -42,11 +42,17 @@ inserting a row into `users`, or via your own admin endpoint.)
 ## 4. Start the API
 
 ```powershell
-uvicorn apps.api.main:app --reload --port 8000
+uv run fastapi dev          # development, auto-reload, http://127.0.0.1:8000
+uv run fastapi run          # production-style, no reload
+uv run uvicorn main:app     # plain uvicorn also works
 ```
 
-Open http://localhost:8000/docs for the interactive API reference. On first start the
-app creates the SQLite database `gst_agent.db` in the project root.
+`main.py` at the repo root re-exports the app, so the FastAPI CLI finds `main:app`
+automatically (no path argument needed). Add a port with `--port 8123` if needed.
+
+Open http://localhost:8000/docs for the interactive API reference and
+http://localhost:8000/health for a readiness check. On first start the app creates
+the SQLite database `gst_agent.db` in the project root.
 
 For a fresh database with migrations instead of auto-create:
 

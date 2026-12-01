@@ -55,6 +55,11 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="GST ITC Resolution Workspace", lifespan=lifespan)
 
 
+@app.get("/health")
+def health() -> dict[str, str]:
+    return {"status": "ok"}
+
+
 def owned(db: Session, model, object_id: str, firm_id: str):
     obj = db.get(model, object_id)
     if obj is None or obj.firm_id != firm_id:
