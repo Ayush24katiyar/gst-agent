@@ -2,6 +2,7 @@
 name = "gst-agent"
 version = "0.1.0"
 description = "Deterministic GST ITC reconciliation of GSTR-2B against purchase registers"
+readme = "README.md"
 authors = [
     { name = "Ayush Katiyar", email = "ayush24katiyar@gmail.com" }
 ]

@@ -26,6 +26,7 @@ docs/reference/Matching_Offline_Tool.zip
 
 # Documentation and development-only files - not needed in production
 *.md
+!/README.md
 docs/
 tests/
 tools/
