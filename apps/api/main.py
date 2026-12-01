@@ -17,11 +17,13 @@ from decimal import Decimal
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, File, HTTPException, Query, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
+from recon_core.errors import ReconError
 from recon_core.matcher import match
 from recon_core.models import InvoiceRecord
 from recon_core.parsers import parse_gstr2b, parse_purchase_register
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from apps.api.db import LOCAL_FIRM_ID, Base, SessionLocal, engine, get_db
@@ -55,6 +57,15 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="GST ITC Resolution Workspace", lifespan=lifespan)
 
+# The Vite dev server runs on :5173; allow it so the UI can call the API directly
+# as well as through the Vite proxy.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 
 @app.get("/health")
 def health() -> dict[str, str]:
@@ -66,6 +77,70 @@ def owned(db: Session, model, object_id: str):
     if obj is None or obj.firm_id != LOCAL_FIRM_ID:
         raise HTTPException(status_code=404, detail="Not found")
     return obj
+
+
+# ---------- serialisation helpers ----------
+
+def _invoice_json(i: Invoice) -> dict:
+    return {
+        "id": i.id, "source": i.source, "source_row": i.source_row,
+        "supplier_gstin": i.supplier_gstin, "supplier_name": i.supplier_name,
+        "invoice_number": i.invoice_number,
+        "invoice_number_normalised": i.invoice_number_normalised,
+        "invoice_date": i.invoice_date,
+        "taxable_value": float(i.taxable_value), "igst": float(i.igst),
+        "cgst": float(i.cgst), "sgst": float(i.sgst), "cess": float(i.cess),
+        "document_type": i.document_type, "table_name": i.table_name,
+        "itc_available": i.itc_available,
+    }
+
+
+def _pair_json(p: MatchPair, invoices: dict[str, Invoice]) -> dict:
+    two_b = invoices.get(p.two_b_invoice_id) if p.two_b_invoice_id else None
+    books = [invoices[i] for i in (p.books_invoice_ids or []) if i in invoices]
+    return {
+        "id": p.id, "bucket": p.bucket, "tier": p.tier, "score": p.score,
+        "reason_codes": p.reason_codes, "reason": p.reason, "confidence": p.confidence,
+        "two_b": _invoice_json(two_b) if two_b else None,
+        "books": [_invoice_json(b) for b in books],
+    }
+
+
+def _item_json(item: MismatchItem, pairs: dict[str, MatchPair],
+               invoices: dict[str, Invoice]) -> dict:
+    pair = pairs.get(item.pair_id) if item.pair_id else None
+    two_b = invoices.get(item.two_b_invoice_id) if item.two_b_invoice_id else None
+    books = [invoices[i] for i in (item.books_invoice_ids or []) if i in invoices]
+    return {
+        "id": item.id, "bucket": item.bucket, "status": item.status,
+        "owner": item.owner, "due_date": item.due_date, "notes": item.notes,
+        "created_at": item.created_at.isoformat(),
+        "pair": _pair_json(pair, invoices) if pair else None,
+        "two_b": _invoice_json(two_b) if two_b else None,
+        "books": [_invoice_json(b) for b in books],
+    }
+
+
+def _period_invoices(db: Session, period_id: str) -> dict[str, Invoice]:
+    rows = db.scalars(select(Invoice).where(
+        Invoice.firm_id == LOCAL_FIRM_ID, Invoice.period_id == period_id)).all()
+    return {i.id: i for i in rows}
+
+
+def _period_pairs(db: Session, period_id: str) -> dict[str, MatchPair]:
+    rows = db.scalars(select(MatchPair).join(MatchRun).where(
+        MatchPair.firm_id == LOCAL_FIRM_ID, MatchRun.period_id == period_id)).all()
+    return {p.id: p for p in rows}
+
+
+def _safe_amount(invoices: list[Invoice]) -> float:
+    """ITC supported by 2B: every 2B row whose itc_available is not 'N'."""
+    total = sum((Decimal(str(i.igst)) + Decimal(str(i.cgst)) + Decimal(str(i.sgst))
+                 + Decimal(str(i.cess))
+                 for i in invoices if i.source == "2B" and i.itc_available != "N"),
+                Decimal(0))
+    return float(total)
+
 
 
 # ---------- firm/client/period structure ----------
@@ -81,7 +156,29 @@ def create_client(body: dict, db: Session = Depends(get_db)):
 @app.get("/api/clients")
 def list_clients(db: Session = Depends(get_db)):
     rows = db.scalars(select(Client).where(Client.firm_id == LOCAL_FIRM_ID)).all()
-    return [{"id": c.id, "name": c.name} for c in rows]
+    result = []
+    for c in rows:
+        gstins = db.scalars(select(Gstin).where(
+            Gstin.firm_id == LOCAL_FIRM_ID, Gstin.client_id == c.id)).all()
+        period_count = sum(len(db.scalars(select(Period).where(
+            Period.firm_id == LOCAL_FIRM_ID, Period.gstin_id == g.id)).all()) for g in gstins)
+        result.append({"id": c.id, "name": c.name,
+                       "gstin_count": len(gstins), "period_count": period_count})
+    return result
+
+
+@app.get("/api/clients/{client_id}/gstins")
+def client_gstins(client_id: str, db: Session = Depends(get_db)):
+    owned(db, Client, client_id)
+    gstins = db.scalars(select(Gstin).where(
+        Gstin.firm_id == LOCAL_FIRM_ID, Gstin.client_id == client_id)).all()
+    result = []
+    for g in gstins:
+        periods = db.scalars(select(Period).where(
+            Period.firm_id == LOCAL_FIRM_ID, Period.gstin_id == g.id)).all()
+        result.append({"id": g.id, "gstin": g.gstin,
+                       "periods": [{"id": p.id, "fp": p.fp} for p in periods]})
+    return result
 
 
 @app.post("/api/clients/{client_id}/gstins", status_code=201)
@@ -91,6 +188,14 @@ def add_gstin(client_id: str, body: dict, db: Session = Depends(get_db)):
     db.add(gstin)
     db.commit()
     return {"id": gstin.id, "gstin": gstin.gstin}
+
+
+@app.get("/api/gstins/{gstin_id}/periods")
+def gstin_periods(gstin_id: str, db: Session = Depends(get_db)):
+    gstin = owned(db, Gstin, gstin_id)
+    rows = db.scalars(select(Period).where(
+        Period.firm_id == LOCAL_FIRM_ID, Period.gstin_id == gstin_id)).all()
+    return [{"id": p.id, "fp": p.fp, "client_id": gstin.client_id} for p in rows]
 
 
 @app.post("/api/gstins/{gstin_id}/periods", status_code=201)
@@ -103,6 +208,19 @@ def add_period(gstin_id: str, body: dict, db: Session = Depends(get_db)):
     return {"id": period.id, "fp": period.fp}
 
 
+@app.get("/api/periods/{period_id}")
+def period_detail(period_id: str, db: Session = Depends(get_db)):
+    period = owned(db, Period, period_id)
+    client = db.get(Client, period.client_id)
+    gstin = db.get(Gstin, period.gstin_id)
+    return {
+        "id": period.id, "fp": period.fp,
+        "client_id": period.client_id, "client_name": client.name if client else "",
+        "gstin_id": period.gstin_id, "gstin": gstin.gstin if gstin else "",
+    }
+
+
+
 # ---------- uploads and matching ----------
 
 @app.post("/api/periods/{period_id}/uploads", status_code=201)
@@ -112,14 +230,19 @@ async def upload_file(
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
 ):
-    owned(db, Period, period_id)
+    period = owned(db, Period, period_id)
     content = await file.read()
     checksum = hashlib.sha256(content).hexdigest()
     with tempfile.NamedTemporaryFile(suffix=Path(file.filename or "upload").suffix, delete=False) as tmp:
         tmp.write(content)
         tmp_path = Path(tmp.name)
     try:
-        records = parse_gstr2b(tmp_path) if kind == "2b" else parse_purchase_register(tmp_path)
+        if kind == "2b":
+            records = parse_gstr2b(tmp_path, expected_period=period.fp)
+        else:
+            records = parse_purchase_register(tmp_path)
+    except ReconError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     finally:
         tmp_path.unlink(missing_ok=True)
 
@@ -166,7 +289,9 @@ def create_match_run(period_id: str, db: Session = Depends(get_db)):
     owned(db, Period, period_id)
     invoices = db.scalars(select(Invoice).where(
         Invoice.firm_id == LOCAL_FIRM_ID, Invoice.period_id == period_id)).all()
-    rows = {i.source_row: i.id for i in invoices}
+    # source_row is only unique within one source, so keep a separate map per side.
+    two_b_rows = {i.source_row: i.id for i in invoices if i.source == "2B"}
+    books_rows = {i.source_row: i.id for i in invoices if i.source == "books"}
     result = match([_to_record(i) for i in invoices if i.source == "2B"],
                    [_to_record(i) for i in invoices if i.source == "books"])
 
@@ -176,8 +301,8 @@ def create_match_run(period_id: str, db: Session = Depends(get_db)):
     for decision in result.decisions:
         pair = MatchPair(
             id=new_id(), firm_id=LOCAL_FIRM_ID, run_id=run.id,
-            two_b_invoice_id=rows.get(decision.two_b_row),
-            books_invoice_ids=[rows[r] for r in decision.books_rows if r in rows],
+            two_b_invoice_id=two_b_rows.get(decision.two_b_row),
+            books_invoice_ids=[books_rows[r] for r in decision.books_rows if r in books_rows],
             bucket=decision.bucket, tier=decision.tier, score=decision.score,
             reason_codes=list(decision.reason_codes), reason=decision.reason,
             confidence=decision.confidence,
@@ -185,11 +310,17 @@ def create_match_run(period_id: str, db: Session = Depends(get_db)):
         db.add(pair)
         if decision.bucket != "matched":
             db.add(MismatchItem(id=new_id(), firm_id=LOCAL_FIRM_ID, period_id=period_id,
-                                run_id=run.id, pair_id=pair.id, bucket=decision.bucket, status="open"))
-    for row in result.books_only + result.two_b_only:
-        bucket = "books_only" if row in result.books_only else "2b_only"
+                                run_id=run.id, pair_id=pair.id, bucket=decision.bucket, status="open",
+                                two_b_invoice_id=two_b_rows.get(decision.two_b_row),
+                                books_invoice_ids=[books_rows[r] for r in decision.books_rows if r in books_rows]))
+    for row in result.books_only:
         db.add(MismatchItem(id=new_id(), firm_id=LOCAL_FIRM_ID, period_id=period_id,
-                            run_id=run.id, bucket=bucket, status="open"))
+                            run_id=run.id, bucket="books_only", status="open",
+                            two_b_invoice_id=None, books_invoice_ids=[books_rows[row]]))
+    for row in result.two_b_only:
+        db.add(MismatchItem(id=new_id(), firm_id=LOCAL_FIRM_ID, period_id=period_id,
+                            run_id=run.id, bucket="2b_only", status="open",
+                            two_b_invoice_id=two_b_rows[row], books_invoice_ids=[]))
     db.commit()
     return {"run_id": run.id, "decisions": len(result.decisions),
             "review_queue": len(result.review_queue), "items": (
@@ -199,16 +330,32 @@ def create_match_run(period_id: str, db: Session = Depends(get_db)):
 # ---------- mismatch items and audit log ----------
 
 @app.get("/api/periods/{period_id}/items")
-def list_items(period_id: str, bucket: str | None = None,
+def list_items(period_id: str, bucket: str | None = None, run_id: str | None = None,
                db: Session = Depends(get_db)):
     owned(db, Period, period_id)
+    if run_id is None:
+        latest = db.scalars(select(MatchRun).where(
+            MatchRun.firm_id == LOCAL_FIRM_ID,
+            MatchRun.period_id == period_id,
+        ).order_by(MatchRun.created_at.desc())).first()
+        run_id = latest.id if latest else ""
     query = select(MismatchItem).where(MismatchItem.firm_id == LOCAL_FIRM_ID,
-                                       MismatchItem.period_id == period_id)
+                                       MismatchItem.period_id == period_id,
+                                       MismatchItem.run_id == run_id)
     if bucket:
         query = query.where(MismatchItem.bucket == bucket)
     rows = db.scalars(query).all()
-    return [{"id": i.id, "bucket": i.bucket, "owner": i.owner, "status": i.status,
-             "due_date": i.due_date, "notes": i.notes} for i in rows]
+    invoices = _period_invoices(db, period_id)
+    pairs = _period_pairs(db, period_id)
+    return [_item_json(i, pairs, invoices) for i in rows]
+
+
+@app.get("/api/items/{item_id}")
+def item_detail(item_id: str, db: Session = Depends(get_db)):
+    item = owned(db, MismatchItem, item_id)
+    invoices = _period_invoices(db, item.period_id)
+    pairs = _period_pairs(db, item.period_id)
+    return _item_json(item, pairs, invoices)
 
 
 @app.get("/api/periods/{period_id}/pairs")
@@ -216,9 +363,8 @@ def list_pairs(period_id: str, db: Session = Depends(get_db)):
     owned(db, Period, period_id)
     query = select(MatchPair).join(MatchRun).where(
         MatchPair.firm_id == LOCAL_FIRM_ID, MatchRun.period_id == period_id)
-    return [{"id": p.id, "bucket": p.bucket, "tier": p.tier, "score": p.score,
-             "reason_codes": p.reason_codes, "reason": p.reason, "confidence": p.confidence}
-            for p in db.scalars(query).all()]
+    invoices = _period_invoices(db, period_id)
+    return [_pair_json(p, invoices) for p in db.scalars(query).all()]
 
 
 @app.patch("/api/items/{item_id}")
@@ -226,11 +372,18 @@ def update_item(item_id: str, body: dict, db: Session = Depends(get_db)):
     item = owned(db, MismatchItem, item_id)
     changed = []
     for field in ("owner", "status", "notes", "due_date"):
-        if field in body:
-            setattr(item, field, body[field])
-            changed.append(field)
-    db.add(ItemEvent(id=new_id(), firm_id=LOCAL_FIRM_ID, item_id=item.id,
-                     actor=LOCAL_USER, action="update", detail={"fields": sorted(changed)}))
+        if field not in body:
+            continue
+        new = body[field]
+        old = getattr(item, field)
+        # Empty string and NULL mean the same thing for the optional fields.
+        if (old or None) == (new or None):
+            continue
+        setattr(item, field, new or None)
+        changed.append(field)
+    if changed:
+        db.add(ItemEvent(id=new_id(), firm_id=LOCAL_FIRM_ID, item_id=item.id,
+                         actor=LOCAL_USER, action="update", detail={"fields": sorted(changed)}))
     db.commit()
     return {"id": item.id, "status": item.status, "owner": item.owner}
 
@@ -242,6 +395,110 @@ def item_events(item_id: str, db: Session = Depends(get_db)):
                                               ItemEvent.item_id == item.id)).all()
     return [{"id": e.id, "actor": e.actor, "action": e.action,
              "detail": e.detail, "created_at": e.created_at.isoformat()} for e in rows]
+
+
+# ---------- dashboard ----------
+
+@app.get("/api/dashboard")
+def dashboard(db: Session = Depends(get_db)):
+    clients = db.scalars(select(Client).where(Client.firm_id == LOCAL_FIRM_ID)).all()
+    periods = db.scalars(select(Period).where(Period.firm_id == LOCAL_FIRM_ID)).all()
+    rows = []
+    totals = {"clients": len(clients), "periods": len(periods),
+              "open_items": 0, "safe_amount": 0.0}
+    for p in periods:
+        client = db.get(Client, p.client_id)
+        gstin = db.get(Gstin, p.gstin_id)
+        invoices = db.scalars(select(Invoice).where(
+            Invoice.firm_id == LOCAL_FIRM_ID, Invoice.period_id == p.id)).all()
+        items = db.scalars(select(MismatchItem).where(
+            MismatchItem.firm_id == LOCAL_FIRM_ID, MismatchItem.period_id == p.id)).all()
+        by_bucket: dict[str, int] = {}
+        open_items = 0
+        for i in items:
+            by_bucket[i.bucket] = by_bucket.get(i.bucket, 0) + 1
+            if i.status == "open":
+                open_items += 1
+        safe = _safe_amount(invoices)
+        totals["open_items"] += open_items
+        totals["safe_amount"] += safe
+        rows.append({
+            "id": p.id, "fp": p.fp,
+            "client_id": p.client_id, "client_name": client.name if client else "",
+            "gstin": gstin.gstin if gstin else "",
+            "items": {"total": len(items), "open": open_items, "by_bucket": by_bucket},
+            "invoices": {"2B": sum(1 for i in invoices if i.source == "2B"),
+                         "books": sum(1 for i in invoices if i.source == "books")},
+            "safe_amount": safe,
+        })
+    rows.sort(key=lambda r: (r["client_name"], r["fp"]), reverse=False)
+    return {"totals": totals, "periods": rows}
+
+
+# ---------- period summary ----------
+
+@app.get("/api/periods/{period_id}/summary")
+def period_summary(period_id: str, db: Session = Depends(get_db)):
+    period = owned(db, Period, period_id)
+    client = db.get(Client, period.client_id)
+    gstin = db.get(Gstin, period.gstin_id)
+    invoices = list(_period_invoices(db, period_id).values())
+    uploads = db.scalars(select(Upload).where(
+        Upload.firm_id == LOCAL_FIRM_ID, Upload.period_id == period_id)).all()
+    upload_rows = []
+    for u in uploads:
+        count = db.scalar(select(func.count(Invoice.id)).where(Invoice.upload_id == u.id)) or 0
+        upload_rows.append({"id": u.id, "kind": u.kind, "filename": u.filename,
+                            "checksum": u.checksum, "uploaded_at": u.uploaded_at.isoformat(),
+                            "records": count})
+
+    runs = db.scalars(select(MatchRun).where(
+        MatchRun.firm_id == LOCAL_FIRM_ID, MatchRun.period_id == period_id
+    ).order_by(MatchRun.created_at.desc())).all()
+    items = db.scalars(select(MismatchItem).where(
+        MismatchItem.firm_id == LOCAL_FIRM_ID, MismatchItem.period_id == period_id)).all()
+    by_bucket: dict[str, int] = {}
+    by_status: dict[str, int] = {}
+    for i in items:
+        by_bucket[i.bucket] = by_bucket.get(i.bucket, 0) + 1
+        by_status[i.status] = by_status.get(i.status, 0) + 1
+
+    last_run = None
+    if runs:
+        run = runs[0]
+        pair_rows = db.scalars(select(MatchPair).where(
+            MatchPair.firm_id == LOCAL_FIRM_ID, MatchPair.run_id == run.id)).all()
+        last_run = {
+            "id": run.id, "created_at": run.created_at.isoformat(),
+            "document_count": run.document_count, "decisions": len(pair_rows),
+            "review_queue": sum(1 for p in pair_rows if p.confidence == "low"),
+            "items": sum(1 for i in items if i.run_id == run.id),
+        }
+
+    claims = db.scalars(select(Claim).where(
+        Claim.firm_id == LOCAL_FIRM_ID, Claim.period_id == period_id
+    ).order_by(Claim.created_at.desc())).all()
+
+    return {
+        "period": {"id": period.id, "fp": period.fp,
+                   "client_id": period.client_id, "client_name": client.name if client else "",
+                   "gstin_id": period.gstin_id, "gstin": gstin.gstin if gstin else ""},
+        "uploads": upload_rows,
+        "invoices": {
+            "2B": sum(1 for i in invoices if i.source == "2B"),
+            "books": sum(1 for i in invoices if i.source == "books"),
+            "safe_amount": _safe_amount(invoices),
+        },
+        "items": {"total": len(items),
+                  "open": sum(1 for i in items if i.status == "open"),
+                  "by_bucket": by_bucket, "by_status": by_status},
+        "runs": [{"id": r.id, "created_at": r.created_at.isoformat(),
+                  "document_count": r.document_count} for r in runs],
+        "last_run": last_run,
+        "claims": [{"id": c.id, "planned_credit": float(c.planned_credit),
+                    "safe_amount": float(c.safe_amount), "warning": c.warning,
+                    "created_at": c.created_at.isoformat()} for c in claims],
+    }
 
 
 # ---------- pre-filing check, export, deletion ----------
@@ -264,17 +521,50 @@ def check_claim(period_id: str, body: dict, db: Session = Depends(get_db)):
     return {"planned_credit": float(planned), "safe_amount": float(safe), "warning": warning}
 
 
-@app.get("/api/periods/{period_id}/export")
-def export_items(period_id: str, db: Session = Depends(get_db)):
+@app.get("/api/periods/{period_id}/claims")
+def period_claims(period_id: str, db: Session = Depends(get_db)):
     owned(db, Period, period_id)
-    rows = db.scalars(select(MismatchItem).where(MismatchItem.firm_id == LOCAL_FIRM_ID,
-                                                MismatchItem.period_id == period_id)).all()
+    rows = db.scalars(select(Claim).where(
+        Claim.firm_id == LOCAL_FIRM_ID, Claim.period_id == period_id
+    ).order_by(Claim.created_at.desc())).all()
+    return [{"id": c.id, "planned_credit": float(c.planned_credit),
+             "safe_amount": float(c.safe_amount), "warning": c.warning,
+             "created_at": c.created_at.isoformat()} for c in rows]
+
+
+@app.get("/api/periods/{period_id}/export")
+def export_items(period_id: str, run_id: str | None = None,
+                 db: Session = Depends(get_db)):
+    owned(db, Period, period_id)
+    if run_id is None:
+        latest = db.scalars(select(MatchRun).where(
+            MatchRun.firm_id == LOCAL_FIRM_ID, MatchRun.period_id == period_id
+        ).order_by(MatchRun.created_at.desc())).first()
+        run_id = latest.id if latest else ""
+    rows = db.scalars(select(MismatchItem).where(
+        MismatchItem.firm_id == LOCAL_FIRM_ID, MismatchItem.period_id == period_id,
+        MismatchItem.run_id == run_id)).all()
+    invoices = _period_invoices(db, period_id)
     out = io.StringIO()
     writer = csv.writer(out)
-    writer.writerow(["id", "bucket", "owner", "status", "due_date", "notes"])
+    writer.writerow(["id", "bucket", "status", "owner", "due_date", "notes",
+                     "supplier_gstin", "supplier_name", "invoice_number", "invoice_date",
+                     "taxable_value", "igst", "cgst", "sgst", "cess"])
     for item in rows:
-        writer.writerow([item.id, item.bucket, item.owner or "", item.status,
-                         item.due_date or "", item.notes or ""])
+        two_b = invoices.get(item.two_b_invoice_id) if item.two_b_invoice_id else None
+        books = [invoices[i] for i in (item.books_invoice_ids or []) if i in invoices]
+        ref = two_b or (books[0] if books else None)
+        writer.writerow([
+            item.id, item.bucket, item.status, item.owner or "", item.due_date or "",
+            item.notes or "",
+            ref.supplier_gstin if ref else "",
+            ref.supplier_name if ref else "",
+            ref.invoice_number if ref else "",
+            ref.invoice_date if ref else "",
+            ref.taxable_value if ref else "",
+            ref.igst if ref else "", ref.cgst if ref else "",
+            ref.sgst if ref else "", ref.cess if ref else "",
+        ])
     return Response(content=out.getvalue(), media_type="text/csv",
                     headers={"Content-Disposition": "attachment; filename=items.csv"})
 

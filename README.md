@@ -22,13 +22,15 @@ uv run fastapi dev
 # open http://localhost:8000/docs  (health: http://localhost:8000/health)
 ```
 
-Web UI (optional):
+Web UI:
 
 ```powershell
 cd apps/web
 npm install
-npm run dev      # usually http://localhost:5173
+npm run dev      # http://localhost:5173
 ```
+
+The Vite dev server proxies `/api` to `http://localhost:8000`, so start the API first.
 
 ## 1. Requirements
 
@@ -75,18 +77,31 @@ $env:DATABASE_URL = "postgresql+psycopg://gst:gst_local_only@localhost:5432/gst_
 
 ## 4. Start the web UI
 
-The frontend lives in **`apps/web/`** (React + Vite). Its main screen is
-`apps/web/src/main.jsx`.
+The frontend lives in **`apps/web/`** (React + TypeScript + Vite + Tailwind). Its entry
+point is `apps/web/src/main.tsx`; the app shell is in `src/components/layout/AppShell.tsx`.
 
 ```powershell
 cd apps/web
 npm install
-npm run dev      # dev server
-npm run build    # production bundle in apps/web/dist
+npm run dev      # dev server on http://localhost:5173
+npm run build    # type-check + production bundle in apps/web/dist
 ```
 
-The screen can create a client/GSTIN/period and load that period's mismatch items —
-no login needed.
+The UI covers the whole workflow:
+
+- **Dashboard** — firm-wide KPIs (clients, periods, open items, ITC supported by 2B) and a
+  per-period table with bucket breakdowns.
+- **Clients** — create clients, add GSTINs, create return periods.
+- **Period workspace** — upload GSTR-2B JSON and the purchase register (CSV/XLSX), run the
+  matcher, then work four tabs:
+  - **Mismatch queue** — filter by bucket/status, search, and open a drawer to see the 2B vs
+    books comparison, reason codes, owner/status/due/notes, and the append-only audit trail.
+  - **Match decisions** — every pair with tier, score, confidence and reason text.
+  - **Files & runs** — upload state and run history.
+  - **Pre-filing check** — planned credit vs 2B-supported amount, with saved history.
+- **Export CSV** — downloads the latest run's items with document and amount columns.
+
+No login is needed; the API is single-tenant.
 
 ## 5. Start the whole stack (Docker)
 
@@ -105,17 +120,24 @@ No authorization header is needed.
 | Method | Path | What it does |
 | --- | --- | --- |
 | GET | `/health` | Readiness check |
+| GET | `/api/dashboard` | Firm-wide totals and per-period summary |
 | POST | `/api/clients` | Create a client |
-| GET | `/api/clients` | List clients |
+| GET | `/api/clients` | List clients (with GSTIN/period counts) |
+| GET | `/api/clients/{id}/gstins` | List a client's GSTINs, each with its periods |
 | POST | `/api/clients/{id}/gstins` | Add a GSTIN to a client |
+| GET | `/api/gstins/{id}/periods` | List a GSTIN's return periods |
 | POST | `/api/gstins/{id}/periods` | Create a return period |
+| GET | `/api/periods/{id}` | Period detail (client, GSTIN, fp) |
 | POST | `/api/periods/{id}/uploads?kind=2b\|books` | Upload and parse 2B JSON / register CSV/XLSX |
 | POST | `/api/periods/{id}/match-runs` | Run the deterministic matcher |
-| GET | `/api/periods/{id}/items?bucket=` | List mismatch items |
-| GET | `/api/periods/{id}/pairs` | List match decisions with reasons |
+| GET | `/api/periods/{id}/items?bucket=` | List mismatch items (latest run; enriched) |
+| GET | `/api/items/{id}` | One item with both source documents and pair |
+| GET | `/api/periods/{id}/pairs` | List match decisions with reasons and documents |
+| GET | `/api/periods/{id}/summary` | Uploads, invoice counts, safe ITC, item counts, runs, claims |
 | PATCH | `/api/items/{id}` | Set owner/status/notes/due date (writes an audit event) |
 | GET | `/api/items/{id}/events` | Append-only audit log |
 | POST | `/api/periods/{id}/claims/check` | Pre-filing warning |
+| GET | `/api/periods/{id}/claims` | Pre-filing check history |
 | GET | `/api/periods/{id}/export` | Download items as CSV |
 | DELETE | `/api/clients/{id}` | Delete a client and all its data |
 
@@ -170,6 +192,8 @@ python tools/anonymise.py original.csv anonymised.csv --mapping private/map.json
 
 - Phases 1–3 built: dual-schema 2B parser, four-tier deterministic matcher, FastAPI
   workspace with append-only audit log, provisional pre-filing check, CSV export.
+- Web workspace built: dashboard, client/GSTIN/period navigation, uploads, mismatch queue
+  with an item drawer and audit trail, match-decision review, and pre-filing check.
 - Login/logout and multi-tenant switching are intentionally deferred; the API is
   single-tenant and needs no token.
 - Still needed before pilot: a real anonymised partner 2B + register, ~200 CA-labelled

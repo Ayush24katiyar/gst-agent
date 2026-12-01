@@ -142,6 +142,10 @@ class MismatchItem(Base):
     period_id: Mapped[str] = mapped_column(String(32), ForeignKey("periods.id"))
     run_id: Mapped[str] = mapped_column(String(32), ForeignKey("match_runs.id"))
     pair_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    # The exact source rows behind the item, so the UI can show both sides without
+    # re-deriving them from the run. Empty on the books side means "2B only".
+    two_b_invoice_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    books_invoice_ids: Mapped[list] = mapped_column(JSON, default=list)
     bucket: Mapped[str] = mapped_column(String(30))
     owner: Mapped[str | None] = mapped_column(String(100), nullable=True)
     status: Mapped[str] = mapped_column(String(20), default="open")
