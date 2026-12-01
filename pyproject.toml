@@ -35,6 +35,9 @@ build-backend = "uv_build"
 module-name = "recon_core"
 module-root = "packages"
 
+[tool.fastapi]
+entrypoint = "main:app"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
