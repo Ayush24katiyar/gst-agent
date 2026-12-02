@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://gst-agent-api.onrender.com/api/:path*"
+    }
+  ]
+}
