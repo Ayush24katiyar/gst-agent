@@ -1,14 +1,14 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Building2, ShieldAlert } from "lucide-react";
-import { useAddGstin, useAddPeriod, useClientGstins, useClients } from "@/lib/hooks";
-import { formatFp } from "@/lib/format";
-import { PageHeader } from "@/components/layout/PageHeader";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { EmptyState, Skeleton } from "@/components/ui/feedback";
-import { Field, Input } from "@/components/ui/form";
-import { Badge } from "@/components/ui/badge";
+import { useAddGstin, useAddPeriod, useClientGstins, useClients } from "@/features/clients/hooks";
+import { formatFp } from "@/core/format";
+import { PageHeader } from "@/app/PageHeader";
+import { Button } from "@/shared/ui/button";
+import { Card } from "@/shared/ui/card";
+import { EmptyState, Skeleton } from "@/shared/ui/feedback";
+import { Field, Input } from "@/shared/ui/form";
+import { Badge } from "@/shared/ui/badge";
 
 export function ClientDetailPage() {
   const { clientId = "" } = useParams();
@@ -30,7 +30,7 @@ export function ClientDetailPage() {
         }
       />
 
-      <div className="space-y-6 px-8 py-6">
+      <div className="space-y-6 px-4 py-4 sm:px-8 sm:py-6">
         <Card>
           <div className="flex flex-wrap items-end justify-between gap-3 px-5 py-4">
             <div>
@@ -66,7 +66,7 @@ export function ClientDetailPage() {
                 <p className="text-xs font-medium uppercase tracking-wide text-slate-500">GSTIN</p>
                 <p className="mt-0.5 font-mono text-sm font-semibold text-slate-900">{g.gstin}</p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Link to={`/gstins/${g.id}/rule37a`}>
                   <Button variant="outline" size="sm">
                     <ShieldAlert className="h-4 w-4" /> Rule 37A tracker
@@ -120,13 +120,13 @@ function AddGstinForm({ clientId }: { clientId: string }) {
   }
 
   return (
-    <form onSubmit={submit} className="flex items-end gap-2">
+    <form onSubmit={submit} className="flex flex-col gap-2 sm:flex-row sm:items-end">
       <Field label="GSTIN">
         <Input
           value={value}
           onChange={(e) => setValue(e.target.value.toUpperCase())}
           placeholder="27AAAAA0000A1Z0"
-          className="w-56 font-mono"
+          className="w-full font-mono sm:w-56"
           maxLength={15}
         />
       </Field>
@@ -149,13 +149,13 @@ function AddPeriodForm({ gstinId }: { gstinId: string }) {
   }
 
   return (
-    <form onSubmit={submit} className="flex items-end gap-2">
+    <form onSubmit={submit} className="flex flex-col gap-2 sm:flex-row sm:items-end">
       <Field label="Return period (MMYYYY)">
         <Input
           value={value}
           onChange={(e) => setValue(e.target.value.replace(/\D/g, "").slice(0, 6))}
           placeholder="112025"
-          className="w-32 tnum"
+          className="w-full tnum sm:w-32"
         />
       </Field>
       <Button

@@ -1,19 +1,19 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ChevronRight, Download } from "lucide-react";
-import { api } from "@/lib/api";
-import { usePairs, usePeriod, useSummary } from "@/lib/hooks";
-import { formatFp } from "@/lib/format";
-import { PageHeader } from "@/components/layout/PageHeader";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { EmptyState, Skeleton } from "@/components/ui/feedback";
-import { Tabs } from "@/components/ui/tabs";
-import { OverviewTab } from "@/components/period/OverviewTab";
-import { QueueTab } from "@/components/period/QueueTab";
-import { PairsTab } from "@/components/period/PairsTab";
-import { ImsTab } from "@/components/period/ImsTab";
-import { PreFilingTab } from "@/components/period/PreFilingTab";
+import { exportItemsCsv } from "@/core/export";
+import { usePairs, usePeriod, useSummary } from "@/features/workspace/hooks";
+import { formatFp } from "@/core/format";
+import { PageHeader } from "@/app/PageHeader";
+import { Button } from "@/shared/ui/button";
+import { Card } from "@/shared/ui/card";
+import { EmptyState, Skeleton } from "@/shared/ui/feedback";
+import { Tabs } from "@/shared/ui/tabs";
+import { OverviewTab } from "@/features/workspace/components/OverviewTab";
+import { QueueTab } from "@/features/workspace/components/QueueTab";
+import { PairsTab } from "@/features/workspace/components/PairsTab";
+import { ImsTab } from "@/features/workspace/components/ImsTab";
+import { PreFilingTab } from "@/features/workspace/components/PreFilingTab";
 
 export function PeriodPage() {
   const { periodId = "" } = useParams();
@@ -21,10 +21,22 @@ export function PeriodPage() {
   const { data: summary } = useSummary(periodId);
   const { data: pairs } = usePairs(periodId);
   const [tab, setTab] = useState("queue");
+  const [exporting, setExporting] = useState(false);
+
+  async function handleExport() {
+    setExporting(true);
+    try {
+      await exportItemsCsv(periodId);
+    } catch (exportError) {
+      window.alert(exportError instanceof Error ? exportError.message : String(exportError));
+    } finally {
+      setExporting(false);
+    }
+  }
 
   if (isLoading) {
     return (
-      <div className="px-8 py-6">
+      <div className="px-4 py-4 sm:px-8 sm:py-6">
         <Skeleton className="h-8 w-64" />
       </div>
     );
@@ -34,7 +46,7 @@ export function PeriodPage() {
     return (
       <>
         <PageHeader title="Period" />
-        <div className="px-8 py-6">
+        <div className="px-4 py-4 sm:px-8 sm:py-6">
           <Card>
             <EmptyState
               title="Period not found"
@@ -65,15 +77,13 @@ export function PeriodPage() {
           </span>
         }
         actions={
-          <a href={api.exportUrl(periodId)} download>
-            <Button variant="outline">
-              <Download className="h-4 w-4" /> Export CSV
-            </Button>
-          </a>
+          <Button variant="outline" onClick={handleExport} loading={exporting}>
+            <Download className="h-4 w-4" /> Export CSV
+          </Button>
         }
       />
 
-      <div className="px-8 pt-6">
+      <div className="px-4 pt-4 sm:px-8 sm:pt-6">
         <Tabs
           active={tab}
           onChange={setTab}
@@ -87,7 +97,7 @@ export function PeriodPage() {
         />
       </div>
 
-      <div className="px-8 py-6">
+      <div className="px-4 py-4 sm:px-8 sm:py-6">
         {tab === "queue" && <QueueTab periodId={periodId} />}
         {tab === "pairs" && <PairsTab periodId={periodId} />}
         {tab === "ims" && <ImsTab periodId={periodId} onGoToFiles={() => setTab("overview")} />}

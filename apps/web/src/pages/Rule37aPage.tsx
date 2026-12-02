@@ -11,17 +11,17 @@ import {
   HelpCircle,
   XCircle,
 } from "lucide-react";
-import { api } from "@/lib/api";
-import { useRule37a, useUpload3bStatus } from "@/lib/hooks";
-import { formatDate, formatFp, formatINR, formatNumber } from "@/lib/format";
-import { cn } from "@/lib/utils";
-import type { Rule37aState, Rule37aTracker } from "@/lib/types";
-import { PageHeader } from "@/components/layout/PageHeader";
-import { Alert, EmptyState, Skeleton } from "@/components/ui/feedback";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Stat } from "@/components/ui/stat";
-import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
+import { exportRule37a } from "@/core/export";
+import { useRule37a, useUpload3bStatus } from "@/features/rule37a/hooks";
+import { formatDate, formatFp, formatINR, formatNumber } from "@/core/format";
+import { cn } from "@/core/utils";
+import type { Rule37aState, Rule37aTracker } from "@/core/types";
+import { PageHeader } from "@/app/PageHeader";
+import { Alert, EmptyState, Skeleton } from "@/shared/ui/feedback";
+import { Button } from "@/shared/ui/button";
+import { Card } from "@/shared/ui/card";
+import { Stat } from "@/shared/ui/stat";
+import { Table, Tbody, Td, Th, Thead, Tr } from "@/shared/ui/table";
 
 const STATE_STYLES: Record<
   Rule37aState,
@@ -50,8 +50,18 @@ export function Rule37aPage() {
   const upload = useUpload3bStatus(gstinId);
   const [busy, setBusy] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [filter, setFilter] = useState<"all" | Rule37aState>("all");
+
+  async function handleExport() {
+    setExportError(null);
+    try {
+      await exportRule37a(gstinId);
+    } catch (err) {
+      setExportError(err instanceof Error ? err.message : String(err));
+    }
+  }
 
   async function handle(file: File | undefined) {
     if (!file) return;
@@ -69,7 +79,7 @@ export function Rule37aPage() {
 
   if (isLoading) {
     return (
-      <div className="px-8 py-6">
+      <div className="px-4 py-4 sm:px-8 sm:py-6">
         <Skeleton className="h-8 w-72" />
         <Skeleton className="mt-6 h-64" />
       </div>
@@ -96,7 +106,7 @@ export function Rule37aPage() {
         }
       />
 
-      <div className="space-y-6 px-8 py-6">
+      <div className="space-y-6 px-4 py-4 sm:px-8 sm:py-6">
         {isError && (
           <Card>
             <EmptyState
@@ -163,12 +173,10 @@ export function Rule37aPage() {
                     GSTR-3B status). {formatNumber(tracker.status_uploaded)} status row(s) on file.
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
-                  <a href={api.rule37aExportUrl(gstinId)} download>
-                    <Button variant="outline">
-                      <Download className="h-4 w-4" /> Export CSV
-                    </Button>
-                  </a>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button variant="outline" onClick={handleExport}>
+                    <Download className="h-4 w-4" /> Export CSV
+                  </Button>
                   <Button onClick={() => inputRef.current?.click()} loading={busy}>
                     <ClipboardCheck className="h-4 w-4" /> Upload status file
                   </Button>
@@ -188,6 +196,13 @@ export function Rule37aPage() {
                   </Alert>
                 </div>
               )}
+              {exportError && (
+                <div className="px-5 pt-4">
+                  <Alert variant="danger" title="Export failed">
+                    {exportError}
+                  </Alert>
+                </div>
+              )}
               <SupplierCards tracker={tracker} />
             </Card>
 
@@ -199,7 +214,7 @@ export function Rule37aPage() {
                     Every books document with its Rule 37A state and deadline.
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   {(["all", "reversal_due", "unknown", "safe"] as const).map((key) => (
                     <button
                       key={key}
@@ -302,25 +317,14 @@ function RowsTable({
     );
   }
   return (
-    <Table>
-      <Thead>
-        <Tr>
-          <Th>State</Th>
-          <Th>Supplier</Th>
-          <Th>Document</Th>
-          <Th>Period</Th>
-          <Th className="text-right">Tax</Th>
-          <Th>Deadline</Th>
-          <Th>Reason</Th>
-        </Tr>
-      </Thead>
-      <Tbody>
+    <>
+      <div className="divide-y divide-slate-100 md:hidden">
         {rows.map((r, index) => {
           const style = STATE_STYLES[r.state];
           const invoice = r.invoice;
           return (
-            <Tr key={index}>
-              <Td>
+            <div key={index} className="px-4 py-3">
+              <div className="flex items-start justify-between gap-2">
                 <span
                   className={cn(
                     "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium ring-1 ring-inset",
@@ -330,27 +334,77 @@ function RowsTable({
                   <style.Icon className="h-3.5 w-3.5" />
                   {style.label}
                 </span>
-              </Td>
-              <Td>
-                <p className="max-w-[160px] truncate text-slate-700">
-                  {invoice.supplier_name || "—"}
-                </p>
-                <p className="font-mono text-xs text-slate-400">{invoice.supplier_gstin}</p>
-              </Td>
-              <Td>
-                <p className="max-w-[160px] truncate font-medium text-slate-800">
-                  {invoice.invoice_number}
-                </p>
-                <p className="text-xs text-slate-400">{formatDate(invoice.invoice_date)}</p>
-              </Td>
-              <Td className="text-slate-600">{formatFp(invoice.period)}</Td>
-              <Td className="text-right tnum">{formatINR(invoice.igst + invoice.cgst + invoice.sgst + invoice.cess)}</Td>
-              <Td className="text-slate-600">{r.deadline ? formatDate(r.deadline) : "—"}</Td>
-              <Td className="max-w-md text-sm text-slate-500">{r.reason}</Td>
-            </Tr>
+                <span className="shrink-0 text-sm font-medium text-slate-700 tnum">
+                  {formatINR(invoice.igst + invoice.cgst + invoice.sgst + invoice.cess)}
+                </span>
+              </div>
+              <p className="mt-1.5 truncate text-sm font-medium text-slate-800">
+                {invoice.invoice_number}
+              </p>
+              <p className="truncate text-xs text-slate-500">
+                {invoice.supplier_name || invoice.supplier_gstin} · {formatFp(invoice.period)} ·{" "}
+                {formatDate(invoice.invoice_date)}
+              </p>
+              {r.deadline && (
+                <p className="mt-0.5 text-xs text-slate-400">Deadline {formatDate(r.deadline)}</p>
+              )}
+              <p className="mt-1 text-xs text-slate-500">{r.reason}</p>
+            </div>
           );
         })}
-      </Tbody>
-    </Table>
+      </div>
+      <div className="hidden md:block">
+        <Table>
+          <Thead>
+            <Tr>
+              <Th>State</Th>
+              <Th>Supplier</Th>
+              <Th>Document</Th>
+              <Th>Period</Th>
+              <Th className="text-right">Tax</Th>
+              <Th>Deadline</Th>
+              <Th>Reason</Th>
+            </Tr>
+          </Thead>
+          <Tbody>
+            {rows.map((r, index) => {
+              const style = STATE_STYLES[r.state];
+              const invoice = r.invoice;
+              return (
+                <Tr key={index}>
+                  <Td>
+                    <span
+                      className={cn(
+                        "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium ring-1 ring-inset",
+                        style.className,
+                      )}
+                    >
+                      <style.Icon className="h-3.5 w-3.5" />
+                      {style.label}
+                    </span>
+                  </Td>
+                  <Td>
+                    <p className="max-w-[160px] truncate text-slate-700">
+                      {invoice.supplier_name || "—"}
+                    </p>
+                    <p className="font-mono text-xs text-slate-400">{invoice.supplier_gstin}</p>
+                  </Td>
+                  <Td>
+                    <p className="max-w-[160px] truncate font-medium text-slate-800">
+                      {invoice.invoice_number}
+                    </p>
+                    <p className="text-xs text-slate-400">{formatDate(invoice.invoice_date)}</p>
+                  </Td>
+                  <Td className="text-slate-600">{formatFp(invoice.period)}</Td>
+                  <Td className="text-right tnum">{formatINR(invoice.igst + invoice.cgst + invoice.sgst + invoice.cess)}</Td>
+                  <Td className="text-slate-600">{r.deadline ? formatDate(r.deadline) : "—"}</Td>
+                  <Td className="max-w-md text-sm text-slate-500">{r.reason}</Td>
+                </Tr>
+              );
+            })}
+          </Tbody>
+        </Table>
+      </div>
+    </>
   );
 }

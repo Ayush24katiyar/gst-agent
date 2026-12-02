@@ -1,15 +1,15 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Building2, Plus, Trash2 } from "lucide-react";
-import { useClients, useCreateClient, useDeleteClient } from "@/lib/hooks";
-import { formatNumber } from "@/lib/format";
-import { PageHeader } from "@/components/layout/PageHeader";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { EmptyState, Skeleton } from "@/components/ui/feedback";
-import { Field, Input } from "@/components/ui/form";
-import { Modal } from "@/components/ui/modal";
-import { Tbody, Td, Th, Thead, Tr, Table } from "@/components/ui/table";
+import { useClients, useCreateClient, useDeleteClient } from "@/features/clients/hooks";
+import { formatNumber } from "@/core/format";
+import { PageHeader } from "@/app/PageHeader";
+import { Button } from "@/shared/ui/button";
+import { Card } from "@/shared/ui/card";
+import { EmptyState, Skeleton } from "@/shared/ui/feedback";
+import { Field, Input } from "@/shared/ui/form";
+import { Modal } from "@/shared/ui/modal";
+import { Tbody, Td, Th, Thead, Tr, Table } from "@/shared/ui/table";
 
 export function ClientsPage() {
   const { data: clients, isLoading, error } = useClients();
@@ -43,7 +43,7 @@ export function ClientsPage() {
         }
       />
 
-      <div className="px-8 py-6">
+      <div className="px-4 py-4 sm:px-8 sm:py-6">
         <Card>
           {isLoading && (
             <div className="space-y-3 p-5">
@@ -68,42 +68,68 @@ export function ClientsPage() {
             />
           )}
           {clients && clients.length > 0 && (
-            <Table>
-              <Thead>
-                <Tr>
-                  <Th>Client</Th>
-                  <Th className="text-right">GSTINs</Th>
-                  <Th className="text-right">Periods</Th>
-                  <Th className="w-24" />
-                </Tr>
-              </Thead>
-              <Tbody>
+            <>
+              <ul className="divide-y divide-slate-100 md:hidden">
                 {clients.map((c) => (
-                  <Tr key={c.id}>
-                    <Td>
-                      <Link
-                        to={`/clients/${c.id}`}
-                        className="font-medium text-brand-700 hover:underline"
-                      >
-                        {c.name}
-                      </Link>
-                    </Td>
-                    <Td className="text-right tnum">{formatNumber(c.gstin_count)}</Td>
-                    <Td className="text-right tnum">{formatNumber(c.period_count)}</Td>
-                    <Td className="text-right">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => remove(c.id, c.name)}
-                        aria-label={`Delete ${c.name}`}
-                      >
-                        <Trash2 className="h-4 w-4 text-slate-400" />
-                      </Button>
-                    </Td>
-                  </Tr>
+                  <li key={c.id} className="flex items-center gap-2 px-4 py-3">
+                    <Link to={`/clients/${c.id}`} className="min-w-0 flex-1 active:opacity-70">
+                      <p className="truncate font-medium text-brand-700">{c.name}</p>
+                      <p className="mt-0.5 text-xs text-slate-400">
+                        {formatNumber(c.gstin_count)} GSTIN · {formatNumber(c.period_count)} period
+                        {c.period_count === 1 ? "" : "s"}
+                      </p>
+                    </Link>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => remove(c.id, c.name)}
+                      aria-label={`Delete ${c.name}`}
+                    >
+                      <Trash2 className="h-4 w-4 text-slate-400" />
+                    </Button>
+                  </li>
                 ))}
-              </Tbody>
-            </Table>
+              </ul>
+
+              <div className="hidden md:block">
+                <Table>
+                  <Thead>
+                    <Tr>
+                      <Th>Client</Th>
+                      <Th className="text-right">GSTINs</Th>
+                      <Th className="text-right">Periods</Th>
+                      <Th className="w-24" />
+                    </Tr>
+                  </Thead>
+                  <Tbody>
+                    {clients.map((c) => (
+                      <Tr key={c.id}>
+                        <Td>
+                          <Link
+                            to={`/clients/${c.id}`}
+                            className="font-medium text-brand-700 hover:underline"
+                          >
+                            {c.name}
+                          </Link>
+                        </Td>
+                        <Td className="text-right tnum">{formatNumber(c.gstin_count)}</Td>
+                        <Td className="text-right tnum">{formatNumber(c.period_count)}</Td>
+                        <Td className="text-right">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => remove(c.id, c.name)}
+                            aria-label={`Delete ${c.name}`}
+                          >
+                            <Trash2 className="h-4 w-4 text-slate-400" />
+                          </Button>
+                        </Td>
+                      </Tr>
+                    ))}
+                  </Tbody>
+                </Table>
+              </div>
+            </>
           )}
         </Card>
       </div>
