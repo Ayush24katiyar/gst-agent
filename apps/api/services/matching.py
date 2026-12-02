@@ -43,6 +43,8 @@ def run_matching(db: Session, period_id: str, *, created_by: str = LOCAL_USER) -
     run = MatchRun(id=new_id(), firm_id=LOCAL_FIRM_ID, period_id=period_id,
                    created_by=created_by, document_count=len(invoices))
     db.add(run)
+    # Postgres enforces match_pairs.run_id -> match_runs.id; insert the run first.
+    db.flush()
     for decision in result.decisions:
         pair = MatchPair(
             id=new_id(), firm_id=LOCAL_FIRM_ID, run_id=run.id,
