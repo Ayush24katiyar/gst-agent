@@ -1,0 +1,162 @@
+{
+  "chksum": "f3a9c1e7b24d6a80",
+  "data": {
+    "gstin": "29ABCDE1234F1Z5",
+    "rtnprd": "112025",
+    "version": "v2.4",
+    "gendt": "13-12-2025",
+    "docdata": {
+      "b2b": [
+        {
+          "ctin": "27AAAAA0000A1Z5",
+          "trdnm": "Alpha Traders",
+          "inv": [
+            {
+              "inum": "INV-101",
+              "dt": "02-11-2025",
+              "typ": "G",
+              "itms": [{ "itm_det": { "txval": 15000, "igst": 0, "cgst": 1350, "sgst": 1350, "cess": 0 } }]
+            },
+            {
+              "inum": "INV-102",
+              "dt": "06-11-2025",
+              "typ": "G",
+              "itms": [{ "itm_det": { "txval": 20000, "igst": 3600, "cgst": 0, "sgst": 0, "cess": 0 } }]
+            },
+            {
+              "inum": "INV-103",
+              "dt": "25-11-2025",
+              "typ": "G",
+              "itms": [{ "itm_det": { "txval": 3500, "igst": 0, "cgst": 315, "sgst": 315, "cess": 0 } }]
+            }
+          ]
+        },
+        {
+          "ctin": "27BBBBB0000B1Z9",
+          "trdnm": "Beta Works",
+          "inv": [
+            {
+              "inum": "INV-200",
+              "dt": "08-11-2025",
+              "typ": "G",
+              "itms": [{ "itm_det": { "txval": 6000, "igst": 0, "cgst": 540, "sgst": 540, "cess": 0 } }]
+            },
+            {
+              "inum": "INV-201",
+              "dt": "12-11-2025",
+              "typ": "G",
+              "itms": [{ "itm_det": { "txval": 12000, "igst": 0, "cgst": 1080, "sgst": 1080, "cess": 0 } }]
+            }
+          ]
+        },
+        {
+          "ctin": "27CCCCC0000C1Z3",
+          "trdnm": "Gamma Co",
+          "inv": [
+            {
+              "inum": "INV-300",
+              "dt": "15-11-2025",
+              "typ": "G",
+              "itms": [{ "itm_det": { "txval": 25000, "igst": 0, "cgst": 2250, "sgst": 2250, "cess": 0 } }]
+            }
+          ]
+        },
+        {
+          "ctin": "27DDDDD0000D1Z1",
+          "trdnm": "Delta Supplies",
+          "inv": [
+            {
+              "inum": "INV-400",
+              "dt": "18-11-2025",
+              "typ": "G",
+              "itms": [{ "itm_det": { "txval": 8000, "igst": 1440, "cgst": 0, "sgst": 0, "cess": 0 } }]
+            }
+          ]
+        },
+        {
+          "ctin": "27EEEEE0000E1Z5",
+          "trdnm": "Epsilon Industries",
+          "inv": [
+            {
+              "inum": "INV-500",
+              "dt": "21-11-2025",
+              "typ": "G",
+              "itms": [{ "itm_det": { "txval": 40000, "igst": 7200, "cgst": 0, "sgst": 0, "cess": 0 } }]
+            }
+          ]
+        },
+        {
+          "ctin": "27FFFFF0000F1Z7",
+          "trdnm": "Zeta Marketing",
+          "inv": [
+            {
+              "inum": "INV-600",
+              "dt": "24-11-2025",
+              "typ": "G",
+              "itms": [{ "itm_det": { "txval": 9000, "igst": 0, "cgst": 810, "sgst": 810, "cess": 0 } }]
+            }
+          ]
+        }
+      ],
+      "b2ba": [
+        {
+          "ctin": "27BBBBB0000B1Z9",
+          "trdnm": "Beta Works",
+          "inv": [
+            {
+              "inum": "INV-202",
+              "dt": "10-11-2025",
+              "typ": "G",
+              "itms": [{ "itm_det": { "txval": 7500, "igst": 0, "cgst": 675, "sgst": 675, "cess": 0 } }]
+            }
+          ]
+        }
+      ],
+      "cdnr": [
+        {
+          "ctin": "27CCCCC0000C1Z3",
+          "trdnm": "Gamma Co",
+          "nt": [
+            {
+              "ntnum": "CN-200",
+              "dt": "04-11-2025",
+              "typ": "C",
+              "itms": [{ "itm_det": { "txval": 4000, "igst": 0, "cgst": 360, "sgst": 360, "cess": 0 } }]
+            },
+            {
+              "ntnum": "CN-201",
+              "dt": "17-11-2025",
+              "typ": "C",
+              "itms": [{ "itm_det": { "txval": 2600, "igst": 0, "cgst": 234, "sgst": 234, "cess": 0 } }]
+            }
+          ]
+        }
+      ],
+      "cdnra": [
+        {
+          "ctin": "27AAAAA0000A1Z5",
+          "trdnm": "Alpha Traders",
+          "nt": [
+            {
+              "ntnum": "CN-101",
+              "dt": "09-11-2025",
+              "typ": "C",
+              "itms": [{ "itm_det": { "txval": 1500, "igst": 0, "cgst": 135, "sgst": 135, "cess": 0 } }]
+            }
+          ]
+        }
+      ],
+      "impg": [
+        {
+          "boe": [
+            {
+              "benum": "BOE-1234",
+              "bedt": "20-11-2025",
+              "items": [{ "itm_det": { "txval": 50000, "igst": 9000, "cgst": 0, "sgst": 0, "cess": 0 } }]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

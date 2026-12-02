@@ -1,0 +1,19 @@
+GSTIN of Supplier,Trade/Legal Name,Invoice Number,Invoice Date,Document Type,Taxable Value,Integrated Tax,Central Tax,State/UT Tax,Cess,Action Taken,Eligibility of ITC
+B2B Invoices,,,,,,,,,,,
+27AAAAA0000A1Z5,Alpha Traders,INV-101,02/11/2025,Invoice,15000,0,1350,1350,0,Accepted,Yes
+27AAAAA0000A1Z5,Alpha Traders,INV-102,06/11/2025,Invoice,20000,3600,0,0,0,No Action,Yes
+27AAAAA0000A1Z5,Alpha Traders,INV-103,25/11/2025,Invoice,3500,0,315,315,0,Accepted,Yes
+27BBBBB0000B1Z9,Beta Works,INV-200,08/11/2025,Invoice,6000,0,540,540,0,Accepted,Yes
+27BBBBB0000B1Z9,Beta Works,INV-201,12/11/2025,Invoice,12000,0,1080,1080,0,No Action,Yes
+27BBBBB0000B1Z9,Beta Works,INV-202,10/11/2025,Invoice,7500,0,675,675,0,No Action,Yes
+27CCCCC0000C1Z3,Gamma Co,INV-300,15/11/2025,Invoice,25000,0,2250,2250,0,Accepted,Yes
+27DDDDD0000D1Z1,Delta Supplies,INV-400,18/11/2025,Invoice,8000,1440,0,0,0,Rejected,No
+27EEEEE0000E1Z5,Epsilon Industries,INV-500,21/11/2025,Invoice,40000,7200,0,0,0,Accepted,Yes
+27FFFFF0000F1Z7,Zeta Marketing,INV-600,24/11/2025,Invoice,9000,0,810,810,0,Pending,Yes
+27DDDDD0000D1Z1,Delta Supplies,INV-700,27/11/2025,Invoice,11000,0,990,990,0,No Action,Yes
+,Importer (Bill of Entry),BOE-1234,20/11/2025,Invoice,50000,9000,0,0,0,Accepted,Yes
+Credit/Debit Notes,,,,,,,,,,,
+27BBBBB0000B1Z9,Beta Works,CN-100,10/11/2025,Credit Note,5000,0,450,450,0,No Action,No
+27CCCCC0000C1Z3,Gamma Co,CN-200,04/11/2025,Credit Note,4000,0,360,360,0,Accepted,No
+27CCCCC0000C1Z3,Gamma Co,CN-201,17/11/2025,Credit Note,2600,0,234,234,0,Pending,No
+27AAAAA0000A1Z5,Alpha Traders,CN-101,09/11/2025,Credit Note,1500,0,135,135,0,No Action,No

@@ -128,7 +128,7 @@ No authorization header is needed.
 | GET | `/api/gstins/{id}/periods` | List a GSTIN's return periods |
 | POST | `/api/gstins/{id}/periods` | Create a return period |
 | GET | `/api/periods/{id}` | Period detail (client, GSTIN, fp) |
-| POST | `/api/periods/{id}/uploads?kind=2b\|books` | Upload and parse 2B JSON / register CSV/XLSX |
+| POST | `/api/periods/{id}/uploads?kind=2b\|books\|ims` | Upload and parse 2B JSON / register CSV/XLSX / IMS download |
 | POST | `/api/periods/{id}/match-runs` | Run the deterministic matcher |
 | GET | `/api/periods/{id}/items?bucket=` | List mismatch items (latest run; enriched) |
 | GET | `/api/items/{id}` | One item with both source documents and pair |
@@ -136,6 +136,11 @@ No authorization header is needed.
 | GET | `/api/periods/{id}/summary` | Uploads, invoice counts, safe ITC, item counts, runs, claims |
 | PATCH | `/api/items/{id}` | Set owner/status/notes/due date (writes an audit event) |
 | GET | `/api/items/{id}/events` | Append-only audit log |
+| POST | `/api/periods/{id}/ims/actions` | Suggest IMS Accept/Reject/Pending per record + vendor follow-ups |
+| GET | `/api/periods/{id}/ims/actions/export?format=csv\|json` | Download the action sheet / offline-tool JSON |
+| POST | `/api/gstins/{id}/rule37a/status` | Upload supplier GSTR-3B filing-status list (CSV/XLSX) |
+| GET | `/api/gstins/{id}/rule37a` | Rule 37A tracker: per-document reversal state + supplier messages |
+| GET | `/api/gstins/{id}/rule37a/export` | Download the 37A tracker as CSV |
 | POST | `/api/periods/{id}/claims/check` | Pre-filing warning |
 | GET | `/api/periods/{id}/claims` | Pre-filing check history |
 | GET | `/api/periods/{id}/export` | Download items as CSV |
@@ -192,6 +197,16 @@ python tools/anonymise.py original.csv anonymised.csv --mapping private/map.json
 
 - Phases 1–3 built: dual-schema 2B parser, four-tier deterministic matcher, FastAPI
   workspace with append-only audit log, provisional pre-filing check, CSV export.
+- **IMS workflow built** (pre-2B): parse the IMS Excel/JSON download (`kind=ims`),
+  deterministic Accept/Reject/Pending suggester (`POST /api/periods/{id}/ims/actions`),
+  action sheet + offline-tool JSON export, and vendor follow-up messages for
+  in-books-not-in-IMS records. The JSON export schema is UNVERIFIED against a real
+  IMS offline-tool sample — validate before a pilot.
+- **Rule 37A tracker built**: upload the supplier GSTR-3B filing-status list per
+  GSTIN, and every books document is flagged safe / reversal due / verify on
+  portal, with the 30-Sept deadline per financial year and ready-to-send vendor
+  messages. The claimed-ITC basis is the tax total of the books row; a CA must
+  confirm amounts before a pilot.
 - Web workspace built: dashboard, client/GSTIN/period navigation, uploads, mismatch queue
   with an item drawer and audit trail, match-decision review, and pre-filing check.
 - Login/logout and multi-tenant switching are intentionally deferred; the API is

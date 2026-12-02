@@ -37,7 +37,7 @@ export function OverviewTab({ periodId }: { periodId: string }) {
           <div>
             <h2 className="text-sm font-semibold text-slate-900">Source files</h2>
             <p className="text-sm text-slate-500">
-              Upload the GSTR-2B JSON and the purchase register for this period.
+              Upload the GSTR-2B JSON, the purchase register and the IMS download for this period.
             </p>
           </div>
           <div className="flex items-center gap-2">

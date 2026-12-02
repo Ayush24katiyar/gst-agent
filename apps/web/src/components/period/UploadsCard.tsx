@@ -1,20 +1,23 @@
 import { useRef, useState } from "react";
-import { CloudUpload, FileSpreadsheet, FileJson } from "lucide-react";
+import { ClipboardCheck, CloudUpload, FileSpreadsheet, FileJson } from "lucide-react";
 import { useSummary, useUpload } from "@/lib/hooks";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { UploadRow } from "@/lib/types";
 import { Alert } from "@/components/ui/feedback";
 
+type UploadKind = "2b" | "books" | "ims";
+
 export function UploadsCard({ periodId }: { periodId: string }) {
   const { data: summary, refetch } = useSummary(periodId);
   const upload = useUpload();
-  const [busy, setBusy] = useState<string | null>(null);
+  const [busy, setBusy] = useState<UploadKind | null>(null);
   const [error, setError] = useState<string | null>(null);
   const input2b = useRef<HTMLInputElement>(null);
   const inputBooks = useRef<HTMLInputElement>(null);
+  const inputIms = useRef<HTMLInputElement>(null);
 
-  async function handle(kind: "2b" | "books", file: File | undefined) {
+  async function handle(kind: UploadKind, file: File | undefined) {
     if (!file) return;
     setError(null);
     setBusy(kind);
@@ -27,6 +30,7 @@ export function UploadsCard({ periodId }: { periodId: string }) {
       setBusy(null);
       if (kind === "2b" && input2b.current) input2b.current.value = "";
       if (kind === "books" && inputBooks.current) inputBooks.current.value = "";
+      if (kind === "ims" && inputIms.current) inputIms.current.value = "";
     }
   }
 
@@ -34,7 +38,7 @@ export function UploadsCard({ periodId }: { periodId: string }) {
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Dropzone
           title="GSTR-2B"
           hint="JSON download from the portal"
@@ -54,6 +58,16 @@ export function UploadsCard({ periodId }: { periodId: string }) {
           busy={busy === "books"}
           onFile={(f) => handle("books", f)}
           onClick={() => inputBooks.current?.click()}
+        />
+        <Dropzone
+          title="IMS download"
+          hint="Excel/CSV/JSON from IMS"
+          icon={<ClipboardCheck className="h-5 w-5" />}
+          accept=".csv,.xlsx,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/json"
+          inputRef={inputIms}
+          busy={busy === "ims"}
+          onFile={(f) => handle("ims", f)}
+          onClick={() => inputIms.current?.click()}
         />
       </div>
 
@@ -82,19 +96,24 @@ export function UploadsCard({ periodId }: { periodId: string }) {
   );
 }
 
+const KIND_STYLES: Record<UploadRow["kind"], { label: string; className: string }> = {
+  "2b": { label: "2B", className: "bg-brand-50 text-brand-700 ring-brand-200" },
+  books: { label: "Books", className: "bg-slate-100 text-slate-600 ring-slate-200" },
+  ims: { label: "IMS", className: "bg-sky-50 text-sky-700 ring-sky-200" },
+};
+
 function UploadRowLine({ upload }: { upload: UploadRow }) {
+  const style = KIND_STYLES[upload.kind] ?? KIND_STYLES.books;
   return (
     <tr>
       <td className="px-3 py-2">
         <span
           className={cn(
             "inline-flex rounded-md px-2 py-0.5 text-xs font-medium ring-1 ring-inset",
-            upload.kind === "2b"
-              ? "bg-brand-50 text-brand-700 ring-brand-200"
-              : "bg-slate-100 text-slate-600 ring-slate-200",
+            style.className,
           )}
         >
-          {upload.kind === "2b" ? "2B" : "Books"}
+          {style.label}
         </span>
       </td>
       <td className="max-w-md truncate px-3 py-2 text-slate-700">{upload.filename}</td>

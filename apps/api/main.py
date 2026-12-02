@@ -10,6 +10,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import io
+import json
 import tempfile
 from contextlib import asynccontextmanager
 from datetime import date
@@ -20,9 +21,18 @@ from fastapi import Depends, FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 from recon_core.errors import ReconError
+from recon_core.ims_actions import ImsActionPlan, suggest_ims_actions
+from recon_core.ims_export import build_action_json, write_actions_csv
 from recon_core.matcher import match
 from recon_core.models import InvoiceRecord
-from recon_core.parsers import parse_gstr2b, parse_purchase_register
+from recon_core.parsers import (
+    parse_gstr2b,
+    parse_ims,
+    parse_purchase_register,
+    parse_supplier_3b_status,
+)
+from recon_core.rule37a import Supplier3bStatus as Core3bStatus
+from recon_core.rule37a import build_rule37a_plan
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
@@ -38,6 +48,7 @@ from apps.api.models import (
     MatchRun,
     MismatchItem,
     Period,
+    Supplier3bStatus,
     Upload,
     new_id,
 )
@@ -91,7 +102,7 @@ def _invoice_json(i: Invoice) -> dict:
         "taxable_value": float(i.taxable_value), "igst": float(i.igst),
         "cgst": float(i.cgst), "sgst": float(i.sgst), "cess": float(i.cess),
         "document_type": i.document_type, "table_name": i.table_name,
-        "itc_available": i.itc_available,
+        "itc_available": i.itc_available, "ims_action": i.ims_action,
     }
 
 
@@ -226,7 +237,7 @@ def period_detail(period_id: str, db: Session = Depends(get_db)):
 @app.post("/api/periods/{period_id}/uploads", status_code=201)
 async def upload_file(
     period_id: str,
-    kind: str = Query(pattern="^(2b|books)$"),
+    kind: str = Query(pattern="^(2b|books|ims)$"),
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
 ):
@@ -239,6 +250,8 @@ async def upload_file(
     try:
         if kind == "2b":
             records = parse_gstr2b(tmp_path, expected_period=period.fp)
+        elif kind == "ims":
+            records = parse_ims(tmp_path, expected_period=period.fp)
         else:
             records = parse_purchase_register(tmp_path)
     except ReconError as exc:
@@ -263,7 +276,7 @@ async def upload_file(
             taxable_value=float(record.taxable_value), igst=float(record.igst),
             cgst=float(record.cgst), sgst=float(record.sgst), cess=float(record.cess),
             document_type=record.document_type, table_name=record.table,
-            itc_available=record.itc_available,
+            itc_available=record.itc_available, ims_action=record.ims_action,
         ))
     db.commit()
     return {"upload_id": upload.id, "records": len(records), "checksum": checksum}
@@ -280,7 +293,7 @@ def _to_record(invoice: Invoice) -> InvoiceRecord:
         sgst=Decimal(str(invoice.sgst)), cess=Decimal(str(invoice.cess)),
         document_type=invoice.document_type, period="", source=invoice.source,
         source_file="", source_row=invoice.source_row, table=invoice.table_name,
-        itc_available=invoice.itc_available,
+        itc_available=invoice.itc_available, ims_action=invoice.ims_action,
     )
 
 
@@ -325,6 +338,204 @@ def create_match_run(period_id: str, db: Session = Depends(get_db)):
     return {"run_id": run.id, "decisions": len(result.decisions),
             "review_queue": len(result.review_queue), "items": (
                 db.query(MismatchItem).filter(MismatchItem.run_id == run.id).count())}
+
+
+# ---------- IMS workflow (pre-2B actions) ----------
+
+def _compute_ims_plan(
+    db: Session, period: Period
+) -> tuple[ImsActionPlan, dict[int, InvoiceRecord]]:
+    """Suggest IMS actions from the latest IMS upload and the books."""
+    invoices = db.scalars(select(Invoice).where(
+        Invoice.firm_id == LOCAL_FIRM_ID, Invoice.period_id == period.id)).all()
+    ims_invoices = [i for i in invoices if i.source == "ims"]
+    if not ims_invoices:
+        raise HTTPException(status_code=422,
+                            detail="Upload the IMS download first (kind=ims)")
+    ims_records = [_to_record(i) for i in ims_invoices]
+    books_records = [_to_record(i) for i in invoices if i.source == "books"]
+    # _to_record leaves period empty; the suggester needs it for follow-up
+    # messages, so patch it from the period row before computing.
+    for record in ims_records + books_records:
+        record.period = period.fp
+    plan = suggest_ims_actions(ims_records, books_records)
+    records = {r.source_row: r for r in ims_records}
+    return plan, records
+
+
+@app.post("/api/periods/{period_id}/ims/actions")
+def ims_actions(period_id: str, db: Session = Depends(get_db)):
+    period = owned(db, Period, period_id)
+    plan, _ = _compute_ims_plan(db, period)
+    invoices = _period_invoices(db, period_id)
+    ims_rows = {i.source_row: i.id for i in invoices.values() if i.source == "ims"}
+    books_rows = {i.source_row: i.id for i in invoices.values() if i.source == "books"}
+    actions = []
+    for a in plan.actions:
+        actions.append({
+            "ims_row": a.ims_row, "action": a.action,
+            "existing_action": a.existing_action, "changed": a.changed,
+            "needs_review": a.needs_review, "confidence": a.confidence,
+            "reason_codes": list(a.reason_codes), "reason": a.reason,
+            "ims": _invoice_json(invoices[ims_rows[a.ims_row]]),
+            "books": [_invoice_json(invoices[books_rows[r]])
+                      for r in a.books_rows if r in books_rows],
+        })
+    follow_ups = []
+    for f in plan.follow_ups:
+        follow_ups.append({
+            "books_row": f.books_row, "reason_codes": list(f.reason_codes),
+            "reason": f.reason, "message": f.message,
+            "books": _invoice_json(invoices[books_rows[f.books_row]]),
+        })
+    return {"period_id": period_id, "summary": plan.summary,
+            "actions": actions, "follow_ups": follow_ups}
+
+
+@app.get("/api/periods/{period_id}/ims/actions/export")
+def ims_actions_export(
+    period_id: str,
+    format: str = Query(default="csv", pattern="^(csv|json)$"),
+    db: Session = Depends(get_db),
+):
+    period = owned(db, Period, period_id)
+    plan, records = _compute_ims_plan(db, period)
+    if format == "json":
+        gstin = db.get(Gstin, period.gstin_id)
+        payload = build_action_json(plan, records, gstin.gstin if gstin else "", period.fp)
+        content = json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
+        return Response(content=content, media_type="application/json",
+                        headers={"Content-Disposition":
+                                 "attachment; filename=ims_actions.json"})
+    out = io.StringIO()
+    write_actions_csv(plan, records, out)
+    return Response(content=out.getvalue(), media_type="text/csv",
+                    headers={"Content-Disposition":
+                             "attachment; filename=ims_actions.csv"})
+
+
+# ---------- Rule 37A tracker ----------
+
+def _record_json(record: InvoiceRecord) -> dict:
+    return {
+        "supplier_gstin": record.supplier_gstin, "supplier_name": record.supplier_name,
+        "invoice_number": record.invoice_number,
+        "invoice_date": record.invoice_date.isoformat(),
+        "taxable_value": float(record.taxable_value), "igst": float(record.igst),
+        "cgst": float(record.cgst), "sgst": float(record.sgst),
+        "cess": float(record.cess), "document_type": record.document_type,
+        "period": record.period,
+    }
+
+
+def _rule37a_plan(db: Session, gstin: Gstin):
+    periods = db.scalars(select(Period).where(
+        Period.firm_id == LOCAL_FIRM_ID, Period.gstin_id == gstin.id)).all()
+    fp_by_period = {p.id: p.fp for p in periods}
+    invoices = (
+        db.scalars(select(Invoice).where(
+            Invoice.firm_id == LOCAL_FIRM_ID, Invoice.source == "books",
+            Invoice.period_id.in_(fp_by_period.keys()))).all()
+        if periods else []
+    )
+    records = []
+    for i in invoices:
+        record = _to_record(i)
+        record.period = fp_by_period[i.period_id]
+        records.append(record)
+
+    status_rows = db.scalars(select(Supplier3bStatus).where(
+        Supplier3bStatus.firm_id == LOCAL_FIRM_ID,
+        Supplier3bStatus.gstin_id == gstin.id,
+    ).order_by(Supplier3bStatus.created_at)).all()
+    statuses = [
+        Core3bStatus(
+            supplier_gstin=s.supplier_gstin, supplier_name=s.supplier_name,
+            fp=s.fp, status=s.status,
+            filed_date=date.fromisoformat(s.filed_date) if s.filed_date else None,
+        )
+        for s in status_rows
+    ]
+    plan = build_rule37a_plan(records, statuses)
+    return plan, len(status_rows)
+
+
+@app.post("/api/gstins/{gstin_id}/rule37a/status", status_code=201)
+async def upload_3b_status(
+    gstin_id: str,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+):
+    owned(db, Gstin, gstin_id)
+    content = await file.read()
+    with tempfile.NamedTemporaryFile(
+        suffix=Path(file.filename or "upload").suffix, delete=False
+    ) as tmp:
+        tmp.write(content)
+        tmp_path = Path(tmp.name)
+    try:
+        statuses = parse_supplier_3b_status(tmp_path)
+    except ReconError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    finally:
+        tmp_path.unlink(missing_ok=True)
+
+    for s in statuses:
+        db.add(Supplier3bStatus(
+            id=new_id(), firm_id=LOCAL_FIRM_ID, gstin_id=gstin_id,
+            supplier_gstin=s.supplier_gstin, supplier_name=s.supplier_name,
+            fp=s.fp, status=s.status,
+            filed_date=s.filed_date.isoformat() if s.filed_date else None,
+        ))
+    db.commit()
+    return {"gstin_id": gstin_id, "records": len(statuses)}
+
+
+@app.get("/api/gstins/{gstin_id}/rule37a")
+def rule37a_tracker(gstin_id: str, db: Session = Depends(get_db)):
+    gstin = owned(db, Gstin, gstin_id)
+    plan, status_count = _rule37a_plan(db, gstin)
+    return {
+        "gstin_id": gstin.id,
+        "gstin": gstin.gstin,
+        "status_uploaded": status_count,
+        "summary": plan.summary,
+        "suppliers": [
+            {"gstin": s["gstin"], "name": s["name"], "state": s["state"],
+             "total": s["total"], "months": s["months"], "message": s["message"]}
+            for s in plan.per_supplier.values()
+        ],
+        "rows": [
+            {"state": r.state,
+             "deadline": r.deadline.isoformat() if r.deadline else None,
+             "reason_codes": list(r.reason_codes), "reason": r.reason,
+             "invoice": _record_json(r.invoice)}
+            for r in plan.rows
+        ],
+    }
+
+
+@app.get("/api/gstins/{gstin_id}/rule37a/export")
+def export_rule37a(gstin_id: str, db: Session = Depends(get_db)):
+    gstin = owned(db, Gstin, gstin_id)
+    plan, _ = _rule37a_plan(db, gstin)
+    out = io.StringIO()
+    writer = csv.writer(out)
+    writer.writerow(["State", "Supplier GSTIN", "Supplier Name", "Document Number",
+                     "Document Date", "Period", "Taxable Value", "IGST", "CGST",
+                     "SGST", "CESS", "Tax Total", "Deadline", "Reason"])
+    for row in plan.rows:
+        r = row.invoice
+        writer.writerow([
+            row.state, r.supplier_gstin, r.supplier_name or "",
+            r.invoice_number, r.invoice_date.isoformat(), r.period,
+            float(r.taxable_value), float(r.igst), float(r.cgst),
+            float(r.sgst), float(r.cess), float(r.tax_total),
+            row.deadline.isoformat() if row.deadline else "", row.reason,
+        ])
+    return Response(content=out.getvalue(), media_type="text/csv",
+                    headers={"Content-Disposition":
+                             "attachment; filename=rule37a.csv"})
 
 
 # ---------- mismatch items and audit log ----------
@@ -419,7 +630,7 @@ def dashboard(db: Session = Depends(get_db)):
             by_bucket[i.bucket] = by_bucket.get(i.bucket, 0) + 1
             if i.status == "open":
                 open_items += 1
-        safe = _safe_amount(invoices)
+        safe = _safe_amount(list(invoices))
         totals["open_items"] += open_items
         totals["safe_amount"] += safe
         rows.append({
@@ -428,7 +639,8 @@ def dashboard(db: Session = Depends(get_db)):
             "gstin": gstin.gstin if gstin else "",
             "items": {"total": len(items), "open": open_items, "by_bucket": by_bucket},
             "invoices": {"2B": sum(1 for i in invoices if i.source == "2B"),
-                         "books": sum(1 for i in invoices if i.source == "books")},
+                         "books": sum(1 for i in invoices if i.source == "books"),
+                         "ims": sum(1 for i in invoices if i.source == "ims")},
             "safe_amount": safe,
         })
     rows.sort(key=lambda r: (r["client_name"], r["fp"]), reverse=False)
@@ -487,6 +699,7 @@ def period_summary(period_id: str, db: Session = Depends(get_db)):
         "invoices": {
             "2B": sum(1 for i in invoices if i.source == "2B"),
             "books": sum(1 for i in invoices if i.source == "books"),
+            "ims": sum(1 for i in invoices if i.source == "ims"),
             "safe_amount": _safe_amount(invoices),
         },
         "items": {"total": len(items),
@@ -590,6 +803,11 @@ def delete_client(client_id: str, db: Session = Depends(get_db)):
                                            table.period_id.in_(period_ids)))
         db.execute(delete(Period).where(Period.firm_id == LOCAL_FIRM_ID,
                                         Period.client_id == client.id))
+    gstin_ids = [g.id for g in db.scalars(select(Gstin).where(
+        Gstin.firm_id == LOCAL_FIRM_ID, Gstin.client_id == client.id)).all()]
+    if gstin_ids:
+        db.execute(delete(Supplier3bStatus).where(
+            Supplier3bStatus.gstin_id.in_(gstin_ids)))
     db.execute(delete(Gstin).where(Gstin.firm_id == LOCAL_FIRM_ID,
                                    Gstin.client_id == client.id))
     db.delete(client)

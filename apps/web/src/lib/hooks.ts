@@ -1,6 +1,7 @@
+import { useCallback, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api";
-import type { Item } from "./types";
+import type { ImsPlan, Item } from "./types";
 
 const PERIOD_KEY = "period";
 
@@ -103,7 +104,7 @@ export function useAddPeriod(gstinId: string) {
 export function useUpload() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ periodId, kind, file }: { periodId: string; kind: "2b" | "books"; file: File }) =>
+    mutationFn: ({ periodId, kind, file }: { periodId: string; kind: "2b" | "books" | "ims"; file: File }) =>
       api.upload(periodId, kind, file),
     onSuccess: (_data, variables) =>
       qc.invalidateQueries({ queryKey: [PERIOD_KEY, variables.periodId, "summary"] }),
@@ -153,6 +154,42 @@ export function useCheckClaim(periodId: string) {
       qc.invalidateQueries({ queryKey: [PERIOD_KEY, periodId, "summary"] });
     },
   });
+}
+
+export function useRule37a(gstinId: string) {
+  return useQuery({
+    queryKey: ["gstins", gstinId, "rule37a"],
+    queryFn: () => api.rule37a(gstinId),
+    enabled: Boolean(gstinId),
+  });
+}
+
+export function useUpload3bStatus(gstinId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (file: File) => api.upload3bStatus(gstinId, file),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["gstins", gstinId, "rule37a"] }),
+  });
+}
+
+/**
+ * IMS action suggestions. The compute endpoint is a POST but deterministic and
+ * side-effect free, so the plan lives in component state and re-runs on demand.
+ */
+export function useImsPlan(periodId: string) {
+  const [plan, setPlan] = useState<ImsPlan | null>(null);
+  const mutation = useMutation({
+    mutationFn: () => api.imsActions(periodId),
+    onSuccess: (data) => setPlan(data),
+  });
+  const rerun = useCallback(() => mutation.mutate(), [mutation]);
+  return {
+    plan,
+    isLoading: mutation.isPending && !plan,
+    isError: mutation.isError,
+    error: mutation.error,
+    rerun,
+  };
 }
 
 export type { Item };

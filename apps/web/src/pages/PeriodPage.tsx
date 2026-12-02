@@ -12,6 +12,7 @@ import { Tabs } from "@/components/ui/tabs";
 import { OverviewTab } from "@/components/period/OverviewTab";
 import { QueueTab } from "@/components/period/QueueTab";
 import { PairsTab } from "@/components/period/PairsTab";
+import { ImsTab } from "@/components/period/ImsTab";
 import { PreFilingTab } from "@/components/period/PreFilingTab";
 
 export function PeriodPage() {
@@ -79,6 +80,7 @@ export function PeriodPage() {
           items={[
             { key: "queue", label: "Mismatch queue", count: summary?.last_run?.items ?? 0 },
             { key: "pairs", label: "Match decisions", count: pairsCount },
+            { key: "ims", label: "IMS actions" },
             { key: "overview", label: "Files & runs" },
             { key: "prefiling", label: "Pre-filing check" },
           ]}
@@ -88,6 +90,7 @@ export function PeriodPage() {
       <div className="px-8 py-6">
         {tab === "queue" && <QueueTab periodId={periodId} />}
         {tab === "pairs" && <PairsTab periodId={periodId} />}
+        {tab === "ims" && <ImsTab periodId={periodId} onGoToFiles={() => setTab("overview")} />}
         {tab === "overview" && <OverviewTab periodId={periodId} />}
         {tab === "prefiling" && <PreFilingTab periodId={periodId} />}
       </div>

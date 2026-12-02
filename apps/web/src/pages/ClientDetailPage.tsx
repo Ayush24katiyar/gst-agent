@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Building2 } from "lucide-react";
+import { ArrowLeft, Building2, ShieldAlert } from "lucide-react";
 import { useAddGstin, useAddPeriod, useClientGstins, useClients } from "@/lib/hooks";
 import { formatFp } from "@/lib/format";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -66,7 +66,14 @@ export function ClientDetailPage() {
                 <p className="text-xs font-medium uppercase tracking-wide text-slate-500">GSTIN</p>
                 <p className="mt-0.5 font-mono text-sm font-semibold text-slate-900">{g.gstin}</p>
               </div>
-              <AddPeriodForm gstinId={g.id} />
+              <div className="flex items-center gap-2">
+                <Link to={`/gstins/${g.id}/rule37a`}>
+                  <Button variant="outline" size="sm">
+                    <ShieldAlert className="h-4 w-4" /> Rule 37A tracker
+                  </Button>
+                </Link>
+                <AddPeriodForm gstinId={g.id} />
+              </div>
             </div>
             {g.periods.length === 0 ? (
               <EmptyState

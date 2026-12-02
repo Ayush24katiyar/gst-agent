@@ -1,6 +1,6 @@
 export interface Invoice {
   id: string;
-  source: "2B" | "books";
+  source: "2B" | "books" | "ims";
   source_row: number;
   supplier_gstin: string;
   supplier_name: string | null;
@@ -15,6 +15,7 @@ export interface Invoice {
   document_type: string;
   table_name: string | null;
   itc_available: string | null;
+  ims_action: string | null;
 }
 
 export interface Pair {
@@ -83,7 +84,7 @@ export interface DashboardPeriod {
   client_name: string;
   gstin: string;
   items: { total: number; open: number; by_bucket: Record<string, number> };
-  invoices: { "2B": number; books: number };
+  invoices: { "2B": number; books: number; ims: number };
   safe_amount: number;
 }
 
@@ -94,7 +95,7 @@ export interface Dashboard {
 
 export interface UploadRow {
   id: string;
-  kind: "2b" | "books";
+  kind: "2b" | "books" | "ims";
   filename: string;
   checksum: string;
   uploaded_at: string;
@@ -128,6 +129,7 @@ export interface Summary {
   invoices: {
     "2B": number;
     books: number;
+    ims: number;
     safe_amount: number;
   };
   items: {
@@ -143,6 +145,87 @@ export interface Summary {
     items: number;
   }) | null;
   claims: Claim[];
+}
+
+export type ImsActionType = "ACCEPT" | "REJECT" | "PENDING";
+
+export interface ImsActionRow {
+  ims_row: number;
+  action: ImsActionType;
+  existing_action: string | null;
+  changed: boolean;
+  needs_review: boolean;
+  confidence: "high" | "medium" | "low";
+  reason_codes: string[];
+  reason: string;
+  ims: Invoice;
+  books: Invoice[];
+}
+
+export interface ImsFollowUp {
+  books_row: number;
+  reason_codes: string[];
+  reason: string;
+  message: string;
+  books: Invoice;
+}export interface ImsPlan {
+  period_id: string;
+  summary: {
+    actions: { accept: number; reject: number; pending: number; needs_review: number };
+    follow_ups: number;
+    safe_itc: number;
+    pending_itc: number;
+    rejected_itc: number;
+    action_window_note: string;
+  };
+  actions: ImsActionRow[];
+  follow_ups: ImsFollowUp[];
+}
+
+export type Rule37aState = "safe" | "reversal_due" | "unknown";
+
+export interface Rule37aSupplier {
+  gstin: string;
+  name: string | null;
+  state: Rule37aState;
+  total: number;
+  months: string[];
+  message: string;
+}
+
+export interface Rule37aTracker {
+  gstin_id: string;
+  gstin: string;
+  status_uploaded: number;
+  summary: {
+    documents: number;
+    states: Record<Rule37aState, number>;
+    reversal_total: number;
+    unknown_total: number;
+    suppliers_unfiled: number;
+    deadlines: Record<string, string>;
+    note: string;
+  };
+  suppliers: Rule37aSupplier[];
+  rows: {
+    state: Rule37aState;
+    deadline: string | null;
+    reason_codes: string[];
+    reason: string;
+    invoice: {
+      supplier_gstin: string;
+      supplier_name: string | null;
+      invoice_number: string;
+      invoice_date: string;
+      taxable_value: number;
+      igst: number;
+      cgst: number;
+      sgst: number;
+      cess: number;
+      document_type: string;
+      period: string;
+    };
+  }[];
 }
 
 export interface ItemEvent {

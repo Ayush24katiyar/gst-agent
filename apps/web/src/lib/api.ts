@@ -2,10 +2,12 @@ import type {
   Client,
   Dashboard,
   Gstin,
+  ImsPlan,
   Item,
   ItemEvent,
   Pair,
   PeriodDetail,
+  Rule37aTracker,
   Summary,
 } from "./types";
 
@@ -95,11 +97,23 @@ export const api = {
     }),
   itemEvents: (itemId: string) => request<ItemEvent[]>(`/items/${itemId}/events`),
 
-  upload: (periodId: string, kind: "2b" | "books", file: File) =>
+  upload: (periodId: string, kind: "2b" | "books" | "ims", file: File) =>
     upload<{ upload_id: string; records: number; checksum: string }>(
       `/periods/${periodId}/uploads?kind=${kind}`,
       file,
     ),
+  imsActions: (periodId: string) =>
+    request<ImsPlan>(`/periods/${periodId}/ims/actions`, { method: "POST" }),
+  imsExportUrl: (periodId: string, format: "csv" | "json") =>
+    `${BASE}/periods/${periodId}/ims/actions/export?format=${format}`,
+
+  rule37a: (gstinId: string) => request<Rule37aTracker>(`/gstins/${gstinId}/rule37a`),
+  upload3bStatus: (gstinId: string, file: File) =>
+    upload<{ gstin_id: string; records: number }>(
+      `/gstins/${gstinId}/rule37a/status`,
+      file,
+    ),
+  rule37aExportUrl: (gstinId: string) => `${BASE}/gstins/${gstinId}/rule37a/export`,
   runMatch: (periodId: string) =>
     request<{
       run_id: string;

@@ -5,6 +5,7 @@ import { DashboardPage } from "@/pages/DashboardPage";
 import { ClientsPage } from "@/pages/ClientsPage";
 import { ClientDetailPage } from "@/pages/ClientDetailPage";
 import { PeriodPage } from "@/pages/PeriodPage";
+import { Rule37aPage } from "@/pages/Rule37aPage";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -26,6 +27,7 @@ export default function App() {
             <Route path="clients" element={<ClientsPage />} />
             <Route path="clients/:clientId" element={<ClientDetailPage />} />
             <Route path="periods/:periodId" element={<PeriodPage />} />
+            <Route path="gstins/:gstinId/rule37a" element={<Rule37aPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>
