@@ -1,0 +1,58 @@
+﻿******************  Matching Offline Utility *********************
+
+*********************** History of changes ***************************
+
+version 1.0 (Released on 02/09/2020)
+------------------------------------
+* Downloading the Auto-drafted Input tax credit (ITC) statement - GSTR-2B from the dashboard at GST Portal and opening the same in the Offline Tool for viewing.
+* Importing the Purchase Register in the Offline Tool for matching with GSTR-2B downloaded from the GST Portal. Taxpayers will have to use Excel/csv template provided with the tool to prepare their Purchase Register and import the same in this Offline Tool.
+* Comparing the Auto-drafted ITC statement - GSTR-2B, downloaded from the Portal and the Purchase Register using the Matching Tool provided in the tool to identify documents which are fully matched, partially matched or not matched.
+
+version 1.1 (Released on 27/11/2020)
+------------------------------------
+* e-Invoice auto-drafting in GSTR-2B
+
+version 1.2 (Released on 05/01/2021)
+------------------------------------
+* IFF features are added which will be applicable from 1st January 2021 for the First and Second month of Quarter in sections B2B, B2BA, CDNR, CDNRA.Changes are added in GSTR2B Offline.
+
+version 2.0 (Released on 27/03/2021)
+------------------------------------
+* Feature has been enabled to view Quarterly GSTR-2B in the matching tool and match the same with the purchase register for the quarter.
+
+version 2.1 (Released on 18/07/2022)
+------------------------------------
+* Update 2.1 includes fixes related to GSTR-2B Quarterly option in drop-down of the matching tool.
+
+version 2.2 (Released on 30/12/2022)
+------------------------------------
+* Updated 2.2 version includes advisory, label, GSTR-3B Table references and hover message changes at GSTR-2B Dashboard and in export to excel format.
+
+version 2.3 (Released on 24/10/2023)
+------------------------------------
+* Update 2.3 includes bug fixes related to opening of GSTR2B Matching Tool.
+
+version 2.4 (Released on 25/10/2023)
+------------------------------------
+* Updated 2.4 version includes exclusion of ECO section while importing downloaded JSON from portal.
+
+version 2.5 (Released on 02/02/2024)
+------------------------------------
+* Updated 2.5 version includes exclusion of ECO Amendment section while importing downloaded JSON from portal.
+
+version 2.6 (Released on 05/02/2024)
+------------------------------------
+* Updated 2.6 version includes adding 3.1(d) in Table 3 Part B for B2B - Credit notes (Reverse charge) and B2B - Credit notes (Reverse charge) (Amendment).
+
+version 2.7 (Released on 21/06/2024)
+------------------------------------
+*  Updated 2.7 version includes addition of table ECO and ECOA in Matching Tool.
+
+version 2.8 (Released on 07/08/2024)
+------------------------------------
+*  JSON file with Trade name being null for suppliers can now be uploaded in Matching Tool.
+
+version 2.9 (Released on 11/12/2024)
+------------------------------------
+*  Updated 2.9 version includes ECO and ECOA sections including importing downloaded JSON from portal. Updated the Matching Tool based on IMS changes.
+

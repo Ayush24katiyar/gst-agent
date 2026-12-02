@@ -1,0 +1,406 @@
+{
+  "chksum": "SYNTHETIC",
+  "data": {
+    "gstin": "27ZZZZZ0001Z1Z0",
+    "rtnprd": "112025",
+    "version": "1.0",
+    "gendt": "01-12-2025",
+    "docdata": {
+      "b2b": [
+        {
+          "ctin": "09ZZZZZ0002Z1Z7",
+          "trdnm": "Supplier A (synthetic)",
+          "supfildt": "10-12-2025",
+          "supprd": "112025",
+          "inv": [
+            {
+              "inum": "INV/2025/01",
+              "dt": "08-11-2025",
+              "val": 31180.32,
+              "pos": "09",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "typ": "R",
+              "items": [
+                {
+                  "num": 1,
+                  "rt": 18,
+                  "txval": 26424.0,
+                  "igst": 4756.32,
+                  "cgst": 0.0,
+                  "sgst": 0.0,
+                  "cess": 0.0
+                }
+              ]
+            },
+            {
+              "inum": "INV/2025/05",
+              "dt": "15-11-2025",
+              "val": 12799.46,
+              "pos": "09",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "typ": "R",
+              "items": [
+                {
+                  "num": 1,
+                  "rt": 18,
+                  "txval": 10847.0,
+                  "igst": 1952.46,
+                  "cgst": 0.0,
+                  "sgst": 0.0,
+                  "cess": 0.0
+                }
+              ]
+            },
+            {
+              "inum": "INV/2025/13",
+              "dt": "17-11-2025",
+              "val": 118127.44,
+              "pos": "09",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "typ": "R",
+              "items": [
+                {
+                  "num": 1,
+                  "rt": 18,
+                  "txval": 100108.0,
+                  "igst": 18019.44,
+                  "cgst": 0.0,
+                  "sgst": 0.0,
+                  "cess": 0.0
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ctin": "27ZZZZZ0003Z1Z3",
+          "trdnm": "Supplier B (synthetic)",
+          "supfildt": "10-12-2025",
+          "supprd": "112025",
+          "inv": [
+            {
+              "inum": "INV/2025/02",
+              "dt": "07-11-2025",
+              "val": 30372.02,
+              "pos": "27",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "typ": "R",
+              "items": [
+                {
+                  "num": 1,
+                  "rt": 18,
+                  "txval": 25739.0,
+                  "igst": 0.0,
+                  "cgst": 2316.51,
+                  "sgst": 2316.51,
+                  "cess": 0.0
+                }
+              ]
+            },
+            {
+              "inum": "INV/2025/14",
+              "dt": "15-11-2025",
+              "val": 59664.34,
+              "pos": "27",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "typ": "R",
+              "items": [
+                {
+                  "num": 1,
+                  "rt": 18,
+                  "txval": 50563.0,
+                  "igst": 0.0,
+                  "cgst": 4550.67,
+                  "sgst": 4550.67,
+                  "cess": 0.0
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ctin": "19ZZZZZ0004Z1Z8",
+          "trdnm": "Supplier C (synthetic)",
+          "supfildt": "10-12-2025",
+          "supprd": "112025",
+          "inv": [
+            {
+              "inum": "INV/2025/03",
+              "dt": "03-11-2025",
+              "val": 30171.42,
+              "pos": "19",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "typ": "R",
+              "items": [
+                {
+                  "num": 1,
+                  "rt": 18,
+                  "txval": 25569.0,
+                  "igst": 4602.42,
+                  "cgst": 0.0,
+                  "sgst": 0.0,
+                  "cess": 0.0
+                }
+              ]
+            },
+            {
+              "inum": "INV/2025/06",
+              "dt": "22-11-2025",
+              "val": 30844.02,
+              "pos": "19",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "typ": "R",
+              "items": [
+                {
+                  "num": 1,
+                  "rt": 18,
+                  "txval": 26139.0,
+                  "igst": 4705.02,
+                  "cgst": 0.0,
+                  "sgst": 0.0,
+                  "cess": 0.0
+                }
+              ]
+            },
+            {
+              "inum": "INV/2025/15",
+              "dt": "24-11-2025",
+              "val": 12672.02,
+              "pos": "19",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "typ": "R",
+              "items": [
+                {
+                  "num": 1,
+                  "rt": 18,
+                  "txval": 10739.0,
+                  "igst": 1933.02,
+                  "cgst": 0.0,
+                  "sgst": 0.0,
+                  "cess": 0.0
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ctin": "27ZZZZZ0005Z1Z1",
+          "trdnm": "Supplier D (synthetic)",
+          "supfildt": "10-12-2025",
+          "supprd": "112025",
+          "inv": [
+            {
+              "inum": "INV/2025/04",
+              "dt": "11-11-2025",
+              "val": 30258.74,
+              "pos": "27",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "typ": "R",
+              "items": [
+                {
+                  "num": 1,
+                  "rt": 18,
+                  "txval": 25643.0,
+                  "igst": 0.0,
+                  "cgst": 2307.87,
+                  "sgst": 2307.87,
+                  "cess": 0.0
+                }
+              ]
+            },
+            {
+              "inum": "INV/2025/08",
+              "dt": "18-11-2025",
+              "val": 31128.4,
+              "pos": "27",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "typ": "R",
+              "items": [
+                {
+                  "num": 1,
+                  "rt": 18,
+                  "txval": 26380.0,
+                  "igst": 0.0,
+                  "cgst": 2374.2,
+                  "sgst": 2374.2,
+                  "cess": 0.0
+                }
+              ]
+            },
+            {
+              "inum": "INV/2025/12",
+              "dt": "19-11-2025",
+              "val": 87469.86,
+              "pos": "27",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "typ": "R",
+              "items": [
+                {
+                  "num": 1,
+                  "rt": 18,
+                  "txval": 74127.0,
+                  "igst": 0.0,
+                  "cgst": 6671.43,
+                  "sgst": 6671.43,
+                  "cess": 0.0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "cdnr": [
+        {
+          "ctin": "09ZZZZZ0002Z1Z7",
+          "trdnm": "Supplier A (synthetic)",
+          "supfildt": "10-12-2025",
+          "supprd": "112025",
+          "nt": [
+            {
+              "ntnum": "INV/2025/09",
+              "suptyp": "R",
+              "dt": "21-11-2025",
+              "val": 118672.6,
+              "pos": "09",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "typ": "C",
+              "items": [
+                {
+                  "num": 1,
+                  "rt": 18,
+                  "txval": 100570.0,
+                  "igst": 18102.6,
+                  "cgst": 0.0,
+                  "sgst": 0.0,
+                  "cess": 0.0
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ctin": "27ZZZZZ0003Z1Z3",
+          "trdnm": "Supplier B (synthetic)",
+          "supfildt": "10-12-2025",
+          "supprd": "112025",
+          "nt": [
+            {
+              "ntnum": "INV/2025/10",
+              "suptyp": "R",
+              "dt": "18-11-2025",
+              "val": 59722.16,
+              "pos": "27",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "typ": "D",
+              "items": [
+                {
+                  "num": 1,
+                  "rt": 18,
+                  "txval": 50612.0,
+                  "igst": 0.0,
+                  "cgst": 4555.08,
+                  "sgst": 4555.08,
+                  "cess": 0.0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "b2ba": [
+        {
+          "ctin": "19ZZZZZ0004Z1Z8",
+          "trdnm": "Supplier C (synthetic)",
+          "supfildt": "10-12-2025",
+          "supprd": "112025",
+          "inv": [
+            {
+              "inum": "INV/2025/11",
+              "oinum": "B-88",
+              "oidt": "28-10-2025",
+              "dt": "13-11-2025",
+              "val": 175239.44,
+              "pos": "19",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "typ": "R",
+              "items": [
+                {
+                  "num": 1,
+                  "rt": 18,
+                  "txval": 148508.0,
+                  "igst": 26731.44,
+                  "cgst": 0.0,
+                  "sgst": 0.0,
+                  "cess": 0.0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "isd": [
+        {
+          "ctin": "27ZZZZZ0003Z1Z3",
+          "trdnm": "Supplier B (synthetic)",
+          "supfildt": "10-12-2025",
+          "supprd": "112025",
+          "doclist": [
+            {
+              "doctyp": "ISD",
+              "docnum": "INV/2025/16",
+              "docdt": "28-11-2025",
+              "oinvnum": "",
+              "oinvdt": "",
+              "itcelg": "Y",
+              "txval": 50319.0,
+              "igst": 0.0,
+              "cgst": 4528.71,
+              "sgst": 4528.71,
+              "cess": 0.0
+            }
+          ]
+        }
+      ],
+      "impg": [
+        {
+          "refdt": "14-11-2025",
+          "portcode": "INNSA1",
+          "benum": "BE/2025/17",
+          "bedt": "14-11-2025",
+          "isamd": "N",
+          "txval": 26410.0,
+          "igst": 4753.8,
+          "cess": 0.0
+        }
+      ]
+    }
+  }
+}
