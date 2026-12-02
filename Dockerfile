@@ -1,6 +1,6 @@
 FROM python:3.12-slim
 WORKDIR /app
-COPY pyproject.toml uv.lock README.md start.sh alembic.ini ./
+COPY pyproject.toml uv.lock README.md start.sh ./
 COPY packages ./packages
 COPY apps/__init__.py ./apps/__init__.py
 COPY apps/api ./apps/api

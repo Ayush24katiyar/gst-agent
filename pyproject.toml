@@ -1,19 +1,16 @@
 [project]
 name = "gst-agent"
-version = "0.1.0"
-description = "Deterministic GST ITC reconciliation of GSTR-2B against purchase registers"
+version = "2.0.0"
+description = "Local-first GST ITC reconciliation: deterministic GSTR-2B, IMS and Rule 37A engines"
 readme = "README.md"
 authors = [
     { name = "Ayush Katiyar", email = "ayush24katiyar@gmail.com" }
 ]
 requires-python = ">=3.12"
 dependencies = [
-    "alembic>=1.13.0",
     "fastapi[standard]>=0.165.0",
     "openpyxl>=3.1.5",
-    "psycopg[binary]>=3.2.0",
     "pydantic>=2.10.0",
-    "sqlalchemy>=2.0.0",
 ]
 
 [dependency-groups]
@@ -36,10 +33,17 @@ module-name = "recon_core"
 module-root = "packages"
 
 [tool.fastapi]
-entrypoint = "main:app"
+entrypoint = "apps.api.main:app"
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["packages/recon_core/tests", "apps/api/tests"]
+# The repo root must be importable so domain tests can reach `tools` helpers
+# and API tests can import `apps.api`.
+pythonpath = ["."]
+
+[tool.mypy]
+# Test modules are checked by pytest/ruff; keep mypy on production code.
+exclude = ["tests"]
 
 [tool.ruff.lint]
 # FastAPI intentionally uses Depends()/File() in argument defaults.

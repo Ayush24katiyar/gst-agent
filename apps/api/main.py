@@ -1,54 +1,40 @@
-"""FastAPI app factory.
+"""FastAPI app factory for the stateless compute service.
 
-Authentication is intentionally deferred: no login yet. The API runs in single-tenant
-mode using LOCAL_FIRM_ID, and every query still filters on firm_id. See apps/api/README.
+This API stores nothing. The browser keeps every client, upload, match run and
+item in IndexedDB; these routes only parse files and run the deterministic
+recon_core engines, returning results to the caller.
 """
 
 from __future__ import annotations
 
-from contextlib import asynccontextmanager
-
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from recon_core.errors import ReconError
 
-from apps.api.db import LOCAL_FIRM_ID, Base, SessionLocal, engine
-from apps.api.models import Firm
-from apps.api.routers import (
-    claims,
-    clients,
-    dashboard,
-    ims,
-    items,
-    matching,
-    periods,
-    rule37a,
-    uploads,
+from apps.api.api.routes import claims, export, ims, match, parse, rule37a
+
+app = FastAPI(
+    title="GST ITC Resolution Compute API",
+    description="Stateless parsing and reconciliation engine for the local-first workspace.",
+    version="2.0.0",
 )
 
-
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    Base.metadata.create_all(bind=engine)
-    with SessionLocal() as db:
-        if db.get(Firm, LOCAL_FIRM_ID) is None:
-            db.add(Firm(id=LOCAL_FIRM_ID, name="Local (single tenant)"))
-            db.commit()
-    yield
-
-
-app = FastAPI(title="GST ITC Resolution Workspace", lifespan=lifespan)
-
-# The Vite dev server runs on :5173; allow it so the UI can call the API directly
-# as well as through the Vite proxy.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
-    # Production Vercel deployments (the UI also reaches the API through a
+    # Production Vercel deployments (the UI reaches the API through a
     # same-origin rewrite, so this is defence in depth for direct calls).
     allow_origin_regex=r"https://.*\.vercel\.app",
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.exception_handler(ReconError)
+async def recon_error_handler(_request: Request, exc: ReconError) -> JSONResponse:
+    """Domain validation errors become 422s with a readable detail."""
+    return JSONResponse(status_code=422, content={"detail": str(exc)})
 
 
 @app.get("/health")
@@ -57,14 +43,11 @@ def health() -> dict[str, str]:
 
 
 for router in (
-    clients.router,
-    uploads.router,
-    matching.router,
-    items.router,
-    claims.router,
-    periods.router,
-    dashboard.router,
+    parse.router,
+    match.router,
     ims.router,
     rule37a.router,
+    claims.router,
+    export.router,
 ):
     app.include_router(router)
