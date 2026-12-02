@@ -43,6 +43,9 @@ app = FastAPI(title="GST ITC Resolution Workspace", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    # Production Vercel deployments (the UI also reaches the API through a
+    # same-origin rewrite, so this is defence in depth for direct calls).
+    allow_origin_regex=r"https://.*\.vercel\.app",
     allow_methods=["*"],
     allow_headers=["*"],
 )
