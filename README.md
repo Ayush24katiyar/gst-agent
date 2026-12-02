@@ -32,7 +32,14 @@ infra                 Docker + Postgres RLS
 ## Web workspace (`apps/web`)
 
 React + TypeScript + Vite + Tailwind. Start the API first; the dev server proxies `/api`
-and also calls `http://localhost:8000` via CORS.
+and also calls `http://localhost:8000` via CORS. If those ports are taken, override them
+without editing the config:
+
+```powershell
+uv run fastapi dev --port 8010                        # API elsewhere
+$env:GST_API_TARGET = "http://localhost:8010"; $env:GST_WEB_PORT = "5175"
+npm run dev                                            # UI on :5175, proxying :8010
+```
 
 - **Dashboard** — firm-wide KPIs and a per-period table with bucket breakdowns.
 - **Clients** — create clients, add GSTINs, create return periods.
