@@ -1,0 +1,7 @@
+GSTIN of Supplier,Trade/Legal Name,Invoice Number,Invoice Date,Document Type,Taxable Value,Integrated Tax,Central Tax,State/UT Tax,Cess,Action Taken,Eligibility of ITC
+B2B Invoices,,,,,,,,,,,
+27AAAAA0000A1Z5,Alpha Traders,INV-001,05/11/2025,Invoice,10000,0,900,900,0,No Action,Yes
+27AAAAA0000A1Z5,Alpha Traders,INV-002,06/11/2025,Invoice,20000,3600,0,0,0,Accepted,Yes
+27BBBBB0000B1Z9,Beta Works,CN-100,10/11/2025,Credit Note,5000,0,450,450,0,Rejected,No
+Credit/Debit Notes,,,,,,,,,,,
+27CCCCC0000C1Z3,Gamma Co,DOC-77,12/11/2025,Invoice,3000,0,270,270,0,Pending,Yes

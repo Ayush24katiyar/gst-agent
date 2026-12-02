@@ -1,0 +1,48 @@
+{
+  "gstin": "27DDDDD0000D1Z1",
+  "fp": "112025",
+  "data": [
+    {
+      "ctin": "27AAAAA0000A1Z5",
+      "trdnm": "Alpha Traders",
+      "inum": "INV-101",
+      "dt": "02-11-2025",
+      "typ": "invoice",
+      "txval": 15000,
+      "igst": 0,
+      "cgst": 1350,
+      "sgst": 1350,
+      "cess": 0,
+      "action": "No Action",
+      "itc_elg": "Yes"
+    },
+    {
+      "ctin": "27BBBBB0000B1Z9",
+      "trdnm": "Beta Works",
+      "inum": "INV-102",
+      "dt": "03-11-2025",
+      "typ": "invoice",
+      "txval": 25000,
+      "igst": 4500,
+      "cgst": 0,
+      "sgst": 0,
+      "cess": 0,
+      "action": "ACCEPT",
+      "itc_elg": "Yes"
+    },
+    {
+      "ctin": "27CCCCC0000C1Z3",
+      "trdnm": "Gamma Co",
+      "nt_num": "CN-200",
+      "dt": "04-11-2025",
+      "typ": "credit note",
+      "txval": 4000,
+      "igst": 0,
+      "cgst": 360,
+      "sgst": 360,
+      "cess": 0,
+      "action": "REJECT",
+      "itc_elg": "No"
+    }
+  ]
+}
