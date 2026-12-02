@@ -16,8 +16,8 @@ wheels/
 *.db
 
 # Client data and reverse mappings - never commit
-tests/labeled/*
-!tests/labeled/.gitkeep
+packages/recon_core/tests/labeled/*
+!packages/recon_core/tests/labeled/.gitkeep
 private/
 *.mapping.json
 *anonymisation-map.json

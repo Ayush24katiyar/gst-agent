@@ -1,11 +1,13 @@
+import Link from "next/link";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { JsonLd } from "@/components/json-ld";
-import { breadcrumbJsonLd, buildMetadata, faqJsonLd } from "@/lib/seo";
+import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
+import { facts } from "@/lib/facts";
 
 export const metadata = buildMetadata({
-  title: "Pricing for CA firms: per client-month",
+  title: "Pricing: set with design partners after a pilot",
   description:
-    "Pricing is set per firm after a pilot. No public price list yet. See what a pilot includes and how billing will work for CA firms.",
+    "There is no public price list yet. Design partners run the pilot at no charge; billing after the pilot is confirmed in writing before any charge.",
   path: "/pricing",
 });
 
@@ -17,23 +19,20 @@ const trail = [
 const faqs = [
   {
     question: "Is there a public price list?",
-    answer:
-      "Not yet. Pricing is being set with design partners after a pilot, so we do not publish numbers that may change. Contact us for a pilot.",
+    answer: facts.pricing.nonePublished,
   },
   {
-    question: "How will billing work?",
-    answer:
-      "The intention is a per-firm subscription billed per client or per client-month. The final basis will be confirmed in writing before any charge.",
+    question: "How will billing work after the pilot?",
+    answer: facts.pricing.afterPilot,
   },
   {
     question: "Is there a free trial?",
-    answer:
-      "Design partners run a pilot at no charge while the matcher is being validated on their own files.",
+    answer: facts.pricing.pilot,
   },
   {
     question: "What happens to my data if I stop?",
     answer:
-      "You can export everything to Excel, and deletion of a client removes its files and records. See the security and privacy page.",
+      "Your data is already on your device, so it stays there. You can download a backup at any time, and deleting a client removes its files and records from the local workspace.",
   },
 ];
 
@@ -41,25 +40,23 @@ export default function PricingPage() {
   return (
     <div className="container">
       <JsonLd data={breadcrumbJsonLd(trail)} />
-      <JsonLd data={faqJsonLd(faqs)} />
       <Breadcrumbs items={trail} />
 
       <h1>Pricing</h1>
       <p className="lede">
-        Pricing is not finalised. We are validating the tool with design partners before
-        setting a price, and we will not publish numbers we cannot stand behind.
+        {facts.pricing.headline} {facts.pricing.nonePublished}
       </p>
 
       <div className="grid">
         <div className="card">
           <h3>Pilot</h3>
           <p className="muted">Design partners</p>
-          <p>No charge while you help validate the matcher on your own anonymised files.</p>
+          <p>{facts.pricing.pilot}</p>
         </div>
         <div className="card">
           <h3>Firm plan</h3>
           <p className="muted">After pilot</p>
-          <p className="todo">TODO: confirm final price with partners before publishing.</p>
+          <p>{facts.pricing.afterPilot}</p>
         </div>
       </div>
 
@@ -72,6 +69,11 @@ export default function PricingPage() {
           </div>
         ))}
       </dl>
+
+      <p>
+        <Link href="/contact">Talk to us about a pilot</Link> or{" "}
+        <Link href="/faq">read the full FAQ</Link>.
+      </p>
     </div>
   );
 }

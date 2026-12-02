@@ -1,127 +1,116 @@
 # GST ITC Resolution Tool
 
-CA-firm tool: compare **GSTR-2B** with a client's purchase register, track every mismatch
-to resolution, and warn before filing. Deterministic matching; no LLM decides matches or
-eligibility; a CA reviews and signs. **No login yet.**
+A local-first workspace for CA firms: compare **GSTR-2B** with a client's purchase register,
+track every mismatch to resolution, plan **IMS** actions before the 14th, track **Rule 37A**
+reversals, and warn before filing. Matching is deterministic; no LLM decides matches or
+eligibility; a CA reviews and signs every output.
 
-## Setup (under 10 lines)
+**Your data stays on your device.** The workspace (clients, uploads, matches, audit trail)
+lives in your browser's IndexedDB. The backend is a stateless compute service: it parses and
+matches records, returns the result, and stores nothing. There is no account and no shared
+database.
+
+## Architecture
+
+```
+apps/web ──HTTPS (compute only)──► apps/api ──import──► packages/recon_core
+ (Vite UI + IndexedDB)             (FastAPI, stateless)  (pure domain: parsers,
+                                                          matcher, IMS, Rule 37A)
+
+apps/site ── public marketing site (Next.js, SSR/SSG, SEO)
+```
+
+One dependency direction: UI → HTTP → domain. `recon_core` has no web or database imports.
+
+## Local development
 
 ```powershell
-uv sync                                  # Python backend + recon_core
-uv run fastapi dev                       # API on http://localhost:8000  (/docs, /health)
-npm install                              # one-time, at repo root
-npm run app:dev                          # private Next.js app on http://localhost:3001
-npm run site:dev                         # marketing site on http://localhost:3000
-cd apps/web; npm install; npm run dev    # Vite workspace UI on http://localhost:5173
+uv sync                                          # Python + recon_core
+uv run uvicorn apps.api.main:app --reload        # API on http://localhost:8000 (/docs)
+
+cd apps/web; npm install; npm run dev            # workspace UI on http://localhost:5173
+cd apps/site; npm install; npm run dev           # marketing site on http://localhost:3000
 ```
 
-Backend tests/lint: `python -m pytest -q` · `python -m ruff check packages apps/api tools tests`
-Site build + SEO check: `npm run site:build` · `node apps/site/scripts/check-seo.mjs`
-Full Docker stack: `docker compose -f infra/docker-compose.yml up --build`
-DB migrations: `alembic upgrade head`
-
-## Layout
-
-```
-packages/recon_core   matching core, no web/db deps      apps/api   FastAPI (routers/services)
-apps/web              Vite workspace UI                  apps/app   private app (Next.js, noindex)
-apps/site             public site (Next.js SSG)          docs       domain notes, architecture, seo
-infra                 Docker + Postgres RLS
-```
-
-## Web workspace (`apps/web`)
-
-React + TypeScript + Vite + Tailwind. Start the API first; the dev server proxies `/api`
-and also calls `http://localhost:8000` via CORS. If those ports are taken, add
-`apps/web/.env.local` (gitignored) instead of editing the config:
+The workspace calls `/api`; Vite proxies it to `http://localhost:8000`. Override ports with
+`apps/web/.env.local` (gitignored):
 
 ```ini
 GST_API_TARGET=http://localhost:8010
 GST_WEB_PORT=5175
 ```
 
-or set the same variables in the shell before `npm run dev`.
+Sample files for the full flow are in `sample-data/` (2B JSON, purchase register, IMS CSV,
+supplier 3B status). Upload them in the workspace for period `112025`.
 
-- **Dashboard** — firm-wide KPIs and a per-period table with bucket breakdowns.
-- **Clients** — create clients, add GSTINs, create return periods.
-- **Period workspace** — upload GSTR-2B JSON, the purchase register (CSV/XLSX) and the
-  IMS download, run the matcher, then review:
-  - **Mismatch queue** — filter/search, item drawer with 2B vs books, reasons and audit trail.
-  - **Match decisions** — every pair with tier, score, confidence and reason.
-  - **Files & runs** — upload state and run history.
-  - **IMS** — suggested Accept/Reject/Pending actions and vendor follow-ups.
-  - **Pre-filing check** — planned credit vs 2B-supported amount, with saved history.
-- **Rule 37A** — per-GSTIN supplier filing-status tracker and reversal warnings.
+## Quality gates
 
-## New in this merge
+```powershell
+uv run pytest -q                                   # domain + API contract tests
+uv run ruff check packages apps/api tools
+uv run mypy packages apps/api
 
-- **IMS workflow (pre-2B)** — parse the IMS Excel/JSON download (`kind=ims`), suggest
-  Accept/Reject/Pending deterministically (`POST /api/periods/{id}/ims/actions`), and
-  export the action sheet or offline-tool JSON. The JSON schema is UNVERIFIED against a
-  real IMS offline-tool sample — validate before a pilot.
-- **Rule 37A tracker** — upload a supplier GSTR-3B filing-status list per GSTIN; every
-  books document is flagged safe / reversal due / verify on portal, with the 30-Sept
-  deadline per financial year and ready-to-send vendor messages. Confirm amounts with a CA
-  before a pilot.
-- **Synthetic sample data** — fixtures in `sample-data/` (2B JSON, purchase register,
-  IMS CSV, supplier 3B status) so the full flow can be exercised without client data.
+cd apps/web; npm run build                         # type check + production build
+cd apps/site; npm run build; node scripts/check-seo.mjs
+```
 
-## API
+The SEO check fails the build if any page misses a unique title, description, canonical,
+exactly one H1, Open Graph/Twitter tags, JSON-LD, or contains a noindex tag.
 
-No authorization header is needed.
+## Deployment
+
+| Piece | Host | Settings |
+| --- | --- | --- |
+| `apps/site` | Vercel project (root directory `apps/site`) | Next.js; env `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_APP_URL`, optional `GOOGLE_SITE_VERIFICATION` |
+| `apps/web` | Vercel project (root directory `apps/web`) | Vite; `vercel.json` rewrites `/api/*` to the Render API and adds the SPA fallback |
+| `apps/api` | Render web service (Docker) | No database, no migrations; `start.sh` runs uvicorn on `$PORT` |
+
+Live: <https://gst-agent.vercel.app> (workspace) · <https://gst-agent-api.onrender.com>
+(API) · <https://gst-agent-site.vercel.app> (site).
+
+## Data, privacy and backups
+
+- The workspace is stored in **IndexedDB**; the session name is in **localStorage**.
+- Clearing site data deletes the workspace. Use **Backup** in the sidebar to download a
+  single JSON file, and **Restore** to import it on the same or another machine.
+- Two people on separate browser profiles have separate, isolated workspaces. Sharing a
+  profile shares a workspace.
+- The compute API receives uploaded records over HTTPS while it parses/matches them and keeps
+  no copy, no database and no invoice content in logs.
+
+## Repo layout
+
+```
+apps/api/            FastAPI compute service: api/routes/, schemas/, main.py, tests/
+apps/web/            Vite + React workspace (local-first UI)
+apps/site/           Next.js public site (SEO, guides, FAQ, pricing)
+packages/recon_core/ Pure domain engine: parsers/, matcher, IMS, Rule 37A, claims, exports, tests/
+sample-data/         Synthetic files for the full demo flow
+docs/                architecture, domain notes, SEO decisions, reference material
+tools/               synthetic data generator, anonymiser, matcher scoring
+```
+
+## Compute API (stateless)
 
 | Method | Path | What it does |
 | --- | --- | --- |
 | GET | `/health` | Readiness check |
-| GET | `/api/dashboard` | Firm-wide totals and per-period summary |
-| POST | `/api/clients` | Create a client |
-| GET | `/api/clients` | List clients (with GSTIN/period counts) |
-| GET | `/api/clients/{id}/gstins` | List a client's GSTINs, each with its periods |
-| POST | `/api/clients/{id}/gstins` | Add a GSTIN to a client |
-| GET | `/api/gstins/{id}/periods` | List a GSTIN's return periods |
-| POST | `/api/gstins/{id}/periods` | Create a return period |
-| GET | `/api/periods/{id}` | Period detail (client, GSTIN, fp) |
-| POST | `/api/periods/{id}/uploads?kind=2b\|books\|ims` | Upload and parse 2B / register / IMS |
-| POST | `/api/periods/{id}/match-runs` | Run the deterministic matcher |
-| GET | `/api/periods/{id}/items?bucket=&run_id=` | List mismatch items (latest run, enriched) |
-| GET | `/api/items/{id}` | One item with both source documents and pair |
-| GET | `/api/periods/{id}/pairs` | Match decisions with reasons and documents |
-| GET | `/api/periods/{id}/summary` | Uploads, invoice counts, safe ITC, items, runs, claims |
-| PATCH | `/api/items/{id}` | Set owner/status/notes/due date (writes an audit event) |
-| GET | `/api/items/{id}/events` | Append-only audit log |
-| POST | `/api/periods/{id}/ims/actions` | Suggest IMS actions + vendor follow-ups |
-| GET | `/api/periods/{id}/ims/actions/export?format=csv\|json` | Action sheet / offline-tool JSON |
-| POST | `/api/gstins/{id}/rule37a/status` | Upload supplier GSTR-3B filing-status list |
-| GET | `/api/gstins/{id}/rule37a` | Rule 37A tracker per document + supplier messages |
-| GET | `/api/gstins/{id}/rule37a/export` | Download the 37A tracker as CSV |
-| POST | `/api/periods/{id}/claims/check` | Pre-filing warning |
-| GET | `/api/periods/{id}/claims` | Pre-filing check history |
-| GET | `/api/periods/{id}/export` | Download items as CSV |
-| DELETE | `/api/clients/{id}` | Delete a client and all its data |
-
-## Development commands
-
-```powershell
-python tools/synth_gen.py                      # regenerate synthetic fixtures
-python -m pytest -q                            # golden, matcher, property and API tests
-python -m ruff check packages apps/api tools tests
-python -m mypy packages apps/api
-python tools/score_matcher.py --two-b tests/synthetic/sample_2b.json `
-  --books tests/synthetic/sample_purchase_register.csv `
-  --truth tests/synthetic/ground_truth.json
-python tools/anonymise.py original.csv anonymised.csv --mapping private/map.json --names "Acme Traders"
-```
-
-## Read next
-
-`PROJECT_BRIEF.md` · `WHAT_NOT_TO_DO.md` · `docs/architecture.md` · `docs/domain-notes.md`
-· `docs/seo.md`. Sample/anonymised data tooling is in `tools/`; tests in `tests/`.
-`.env.example` lists every setting (no secrets committed).
+| POST | `/api/parse/file?kind=2b\|books\|ims&expected_period=` | Parse an upload, return normalised records |
+| POST | `/api/parse/status3b` | Parse a supplier GSTR-3B filing-status list |
+| POST | `/api/match` | Deterministic matching: decisions + queue rows |
+| POST | `/api/ims/plan` | Suggested Accept/Reject/Pending actions + follow-ups |
+| POST | `/api/ims/export?format=csv\|json` | IMS action sheet / offline-tool JSON |
+| POST | `/api/rule37a/tracker` | Rule 37A states, deadlines and supplier messages |
+| POST | `/api/rule37a/export` | Rule 37A tracker CSV |
+| POST | `/api/claims/check` | Pre-filing credit check |
+| POST | `/api/export/items` | Mismatch queue CSV |
 
 ## Caveats
 
-Pricing, final domain, and a CA-verified pre-filing formula are **not** finalised. No tax
-rule is asserted as fact unless marked VERIFIED in `docs/domain-notes.md`. The app never
-gives legal advice or files anything. Real client data must be anonymised first; never
-paste it into an AI tool. Login/logout and multi-tenant switching are intentionally
-deferred; the API is single-tenant and needs no token.
+- The IMS offline-tool JSON schema is **UNVERIFIED** against a real portal sample; validate
+  before a pilot.
+- The pre-filing formula and the Rule 37A claimed-ITC basis are arithmetic on uploaded data
+  and must be confirmed by a CA.
+- The tool never files returns, never submits to the portal, and never decides legal
+  admissibility.
+- Render's free service spins down when idle, so the first compute call can take ~50s.

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { JsonLd } from "@/components/json-ld";
 import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
@@ -5,7 +6,7 @@ import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 export const metadata = buildMetadata({
   title: "For CA firms: reconciliation without the rework",
   description:
-    "Built around how a practice actually works: client and period structure, owner assignment, supplier chase lists, audit trail and Excel export.",
+    "Built around how a practice works: client and period structure, owner assignment, supplier chase lists, audit trail and CSV exports.",
   path: "/for-ca-firms",
 });
 
@@ -47,14 +48,21 @@ export default function ForCaFirmsPage() {
 
       <h2>Stay in control</h2>
       <ul className="prose">
-        <li>Matching rules are configurable by your firm.</li>
+        <li>Matching rules are fixed and documented, so the same files always give the same result.</li>
         <li>Eligibility flags are yours to set; the tool does not decide them.</li>
-        <li>Everything exports to Excel so your working papers stay yours.</li>
+        <li>Everything exports to CSV so your working papers stay yours.</li>
+        <li>The workspace stays on your machine; the compute service stores nothing.</li>
       </ul>
 
       <p className="callout">
         We are looking for design partners willing to share one anonymised GSTR-2B file and a
         purchase register, with written permission, so the matcher can be validated on real data.
+      </p>
+
+      <p>
+        <Link className="button" href="/contact">
+          Talk about a pilot
+        </Link>
       </p>
     </div>
   );

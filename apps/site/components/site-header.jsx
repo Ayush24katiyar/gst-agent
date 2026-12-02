@@ -21,7 +21,7 @@ export function SiteHeader() {
           </ul>
         </nav>
         <a className="button" href={siteConfig.appUrl} rel="nofollow">
-          Open app
+          Open workspace
         </a>
       </div>
     </header>

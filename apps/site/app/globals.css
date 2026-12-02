@@ -47,6 +47,12 @@ a:hover { text-decoration-style: dotted; }
   background: var(--accent); color: var(--accent-contrast); font-weight: 600; text-decoration: none;
 }
 .button.secondary { background: transparent; color: var(--accent); border: 2px solid var(--accent); }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.actions .button { margin-left: 0; }
+
+figure { margin: 28px 0; }
+.screenshot { width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+figcaption { margin-top: 8px; font-size: 0.9rem; color: var(--muted); }
 
 main { display: block; padding: 48px 0 64px; }
 

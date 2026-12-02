@@ -33,12 +33,19 @@ jobs:
             --min-precision 1.0 --max-review 3
 
       # Frontend type check and production build
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: apps/web/package-lock.json
       - run: npm ci
         working-directory: apps/web
       - run: npm run build
         working-directory: apps/web
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/site/package-lock.json
+      - run: npm ci
+        working-directory: apps/site
+      - run: npm run build
+        working-directory: apps/site
+      - run: node scripts/check-seo.mjs
+        working-directory: apps/site

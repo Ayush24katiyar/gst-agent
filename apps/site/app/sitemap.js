@@ -6,6 +6,7 @@ const STATIC_ROUTES = [
   { path: "/features", priority: 0.8 },
   { path: "/how-it-works", priority: 0.8 },
   { path: "/guides", priority: 0.8 },
+  { path: "/faq", priority: 0.7 },
   { path: "/pricing", priority: 0.6 },
   { path: "/for-ca-firms", priority: 0.7 },
   { path: "/security", priority: 0.5 },

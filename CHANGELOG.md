@@ -1,5 +1,28 @@
 # Changelog
 
+## 2026-12-02 — Local-first rebuild
+
+- **Architecture:** the browser is the database. The Vite workspace stores clients,
+  uploads, invoices, match runs, queue items, audit events, claims and Rule 37A status in
+  IndexedDB; the session lives in localStorage. No user data on any server.
+- **API is now a stateless compute service:** thin controllers over `recon_core`
+  (`/parse`, `/match`, `/ims`, `/rule37a`, `/claims`, `/export`). SQLAlchemy models,
+  Alembic migrations, CRUD routers and the Postgres dependency were removed.
+- **Frontend restructured:** `app/` (shell, routes), `pages/` (thin screens),
+  `features/` (clients, dashboard, workspace, rule37a), `core/` (IndexedDB repository,
+  compute client, exports, backup, session) and `shared/ui` (design system).
+- **Mobile responsive:** bottom navigation and top bar under 768px, list tables render as
+  tappable cards, full-width drawer sheet, stacked filters and 44px touch targets.
+- **Backup/restore:** download the whole workspace as one JSON file and restore it.
+- **SEO site:** `apps/site` updated for the local-first story (privacy page, IMS and
+  Rule 37A features, FAQ page, Rule 37A guide), real URLs, AI-crawler allows in
+  robots.txt, and a stricter post-build check (no noindex, JSON-LD required).
+- **Repo cleanup:** removed the stale root npm workspace, `main.py`, `alembic.ini`,
+  `gst_agent.db`, `infra/` and the obsolete `apps/app` prototype; domain tests moved next
+  to `packages/recon_core`.
+- Tests: 74 passing (domain + API contract), ruff and mypy clean; workspace and site
+  builds green; SEO check passes all 15 prerendered pages.
+
 ## 2026-12-01 — Phase 3 workspace
 
 - Added FastAPI workspace: token auth, roles (partner/ca/staff), firm/client/GSTIN/

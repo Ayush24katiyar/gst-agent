@@ -41,6 +41,8 @@ for (const file of files) {
   if (h1Count !== 1) problems.push(`h1 count ${h1Count}`);
   if (!ogTitle) problems.push("missing og:title");
   if (!twitter) problems.push("missing twitter card");
+  if (/<meta name="robots" content="[^"]*noindex/i.test(html)) problems.push("noindex present");
+  if (!/"@context":"https:\/\/schema\.org"/.test(html)) problems.push("missing JSON-LD");
 
   if (title) {
     if (seenTitles.has(title)) problems.push(`duplicate title with ${seenTitles.get(title)}`);

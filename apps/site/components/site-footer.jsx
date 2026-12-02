@@ -8,8 +8,9 @@ export function SiteFooter() {
         <div>
           <p className="footer-title">{siteConfig.name}</p>
           <p className="muted">
-            A CA reviews and signs every output. This tool does not file returns, is not
-            legal advice, and does not decide whether a credit is admissible.
+            A CA reviews and signs every output. Your workspace stays on your device; the
+            compute service stores nothing. This tool does not file returns and is not legal
+            advice.
           </p>
         </div>
         <nav aria-label="Footer">
@@ -17,8 +18,11 @@ export function SiteFooter() {
             <li><Link href="/features">Features</Link></li>
             <li><Link href="/how-it-works">How it works</Link></li>
             <li><Link href="/guides">Guides</Link></li>
+            <li><Link href="/guides/rule-37a-explained">Rule 37A explained</Link></li>
+            <li><Link href="/faq">FAQ</Link></li>
             <li><Link href="/pricing">Pricing</Link></li>
-            <li><Link href="/security">Security and privacy</Link></li>
+            <li><Link href="/for-ca-firms">For CA firms</Link></li>
+            <li><Link href="/security">Privacy and security</Link></li>
             <li><Link href="/contact">Contact</Link></li>
           </ul>
         </nav>

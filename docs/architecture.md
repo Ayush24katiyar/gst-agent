@@ -1,47 +1,71 @@
 # Architecture
 
-Monorepo. Clear boundaries; no cross-imports between apps except through shared
-`packages`. Core matching has no web or database dependencies.
+Local-first monorepo. The browser owns the data; the API is a stateless compute service;
+the domain rules live in one pure Python package.
 
 ```
-.
-├── PROJECT_BRIEF.md / WHAT_NOT_TO_DO.md / README.md
-├── docs/            domain-notes.md, architecture.md, seo.md, reference/
-├── packages/recon_core/   parsers, normalisation, matcher, reason codes, scoring
-├── apps/api/        FastAPI backend: routers/, services/, models.py, db.py, migrations/
-├── apps/app/        private CA web app (Next.js, noindex, app.[domain])
-├── apps/site/       public marketing site (Next.js SSG, SEO)
-│   ├── content/     Markdown pages/guides
-│   ├── components/  shared components
-│   ├── app/         routes, root layout (app/layout.jsx), sitemap, robots, 404
-│   └── public/      static assets
-├── tools/           synthetic data generator, anonymisation, scoring, scripts
-├── tests/           golden/, synthetic/, api/, labeled/ (gitignored real data)
-├── infra/           Docker Compose, Postgres RLS, deployment config
-└── main.py          FastAPI CLI entrypoint -> apps.api.main:app
+apps/web ──HTTPS (records in, results out)──► apps/api ──import──► packages/recon_core
+(Vite + React + IndexedDB)                    (FastAPI controllers)  (parsers, matcher,
+                                                                     IMS, Rule 37A,
+                                                                     claims, exports)
+
+apps/site   public marketing site (Next.js App Router, SSR/SSG, SEO)
 ```
 
-## Dependency direction
+## Layout
 
-- `apps/api` → `recon_core`, `apps.api.*`.
-- `apps/app` and `apps/site` → HTTP API (apps/app) / nothing (apps/site); never import
-  Python core.
-- `packages/recon_core` imports nothing from `apps`. No circular imports.
-- `apps.api.routers` (HTTP) → `apps.api.services` (business logic) → `apps.api.models`
-  + `recon_core`.
+```
+apps/api/
+├── main.py                 app factory, CORS, error handler, /health
+├── api/
+│   ├── routes/             parse, match, ims, rule37a, claims, export (thin controllers)
+│   └── __init__.py
+├── schemas/contracts.py    pydantic request/response models + record_json
+└── tests/                  TestClient contract tests
+
+apps/web/src/
+├── app/                    AppShell (responsive), PageHeader, routes
+├── pages/                  thin route screens
+├── features/
+│   ├── clients/            client/GSTIN/period hooks
+│   ├── dashboard/          dashboard hook
+│   ├── workspace/          period workspace hooks + components
+│   └── rule37a/            tracker hooks
+├── core/
+│   ├── db/                 IndexedDB wrapper (schema, indexes, helpers)
+│   ├── repo.ts             local data service (the browser repository)
+│   ├── compute.ts          typed client for the stateless API
+│   ├── export.ts           CSV/JSON export downloads
+│   ├── backup.ts           workspace backup/restore
+│   ├── session.ts          localStorage workspace session
+│   ├── types.ts            shared shapes
+│   └── format.ts, labels.tsx, utils.ts
+└── shared/ui/              design system (button, card, table, tabs, drawer, form, ...)
+
+apps/site/
+├── app/                    routes: /, features, how-it-works, guides/[slug], faq, pricing,
+│                           for-ca-firms, security, contact, sitemap, robots, not-found
+├── components/             header, footer, breadcrumbs, JSON-LD
+├── content/guides/         Markdown guides (Article schema)
+├── lib/                    site-config, facts (single source of truth), seo, content
+└── scripts/check-seo.mjs   post-build SEO gate
+
+packages/recon_core/        pure domain: parsers/, matcher, scoring, normalise, reason_codes,
+                            ims_actions, ims_export, rule37a, claims, exports, models,
+                            config, errors, tests/
+```
+
+## Dependency rules
+
+- `apps/web` → HTTP only. It never imports Python.
+- `apps/api` → `recon_core`. Controllers translate JSON to domain calls; no persistence.
+- `packages/recon_core` imports nothing from `apps`. No web/database dependencies.
+- `apps/site` is independent content; it links to the workspace by URL.
 
 ## Conventions
 
-- One responsibility per folder. No `utils`/`misc` dumping grounds.
-- Python: `snake_case`, PEP 8, package `recon_core`.
-- Web (TS/JSX/MD): `kebab-case` filenames. React components `PascalCase`.
+- One responsibility per folder; no `utils` dumping grounds.
+- Python: `snake_case`, package `recon_core`; TypeScript: `camelCase`, components `PascalCase`.
+- Tests live next to the code they cover (`packages/recon_core/tests`, `apps/api/tests`).
 - No secrets committed; `.env.example` only; `.env*` gitignored.
-- Behaviour-preserving refactors are separate commits from behaviour changes.
-- Public site must not be indexed-with-app; app must not be indexed at all.
-
-## Current state vs target
-
-- Private app named `apps/app` (was `apps/web`). Public `apps/site` added.
-- API is single-tenant with **no login** today; `User`/`Firm` tables exist for the planned
-  login + multi-tenancy. `firm_id` is on every row and every query already filters on it,
-  and Postgres RLS (`infra/row_level_security.sql`) matches.
+- The workspace is noindex; only the public site is indexed.

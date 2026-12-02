@@ -3,6 +3,8 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { siteConfig } from "@/lib/site-config";
 
+const googleVerification = process.env.GOOGLE_SITE_VERIFICATION;
+
 export const metadata = {
   metadataBase: new URL(siteConfig.url),
   title: {
@@ -13,6 +15,9 @@ export const metadata = {
   applicationName: siteConfig.name,
   robots: { index: true, follow: true },
   icons: { icon: "/favicon.svg" },
+  ...(googleVerification
+    ? { verification: { google: googleVerification } }
+    : {}),
 };
 
 export default function RootLayout({ children }) {

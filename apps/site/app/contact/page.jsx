@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { JsonLd } from "@/components/json-ld";
 import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
@@ -31,9 +32,6 @@ export default function ContactPage() {
       <p className="prose">
         <a href={`mailto:${siteConfig.org.email}`}>{siteConfig.org.email}</a>
       </p>
-      <p className="todo">
-        TODO: replace with a monitored support address before launch.
-      </p>
 
       <h2>What helps us reply faster</h2>
       <ul className="prose">
@@ -43,8 +41,10 @@ export default function ContactPage() {
       </ul>
 
       <p className="callout">
-        Please do not send real client files by email. We will agree a safe, anonymised way to
-        share data first.
+        Please do not send real client files by email. The tool runs on your own machine, so
+        there is usually no need to share a file at all. If a sample is needed, we will agree a
+        safe, anonymised way to share it first. See{" "}
+        <Link href="/security">how your data is handled</Link>.
       </p>
     </div>
   );

@@ -55,7 +55,8 @@ export function softwareApplicationJsonLd() {
       "@type": "Offer",
       priceCurrency: "INR",
       price: "0",
-      description: "Pricing not finalised. See the pricing page.",
+      description:
+        "Free during the pilot; pricing after the pilot is confirmed in writing before any charge.",
     },
   };
 }

@@ -1,11 +1,14 @@
 import Link from "next/link";
+import Image from "next/image";
 import { buildMetadata, organizationJsonLd, softwareApplicationJsonLd } from "@/lib/seo";
 import { JsonLd } from "@/components/json-ld";
+import { siteConfig } from "@/lib/site-config";
+import { facts } from "@/lib/facts";
 
 export const metadata = buildMetadata({
   title: "GSTR-2B reconciliation for CA firms",
   description:
-    "Compare GSTR-2B with a client's purchase register, track every mismatch to resolution, and check a planned ITC claim before filing.",
+    "Compare GSTR-2B with the purchase register, track every mismatch, and check an ITC claim before filing — with your data staying on your device.",
   path: "/",
 });
 
@@ -22,10 +25,34 @@ export default function HomePage() {
         before filing. Your CA reviews and signs every output.
       </p>
 
-      <p>
-        <Link className="button" href="/how-it-works">See how it works</Link>{" "}
-        <Link className="button secondary" href="/guides">Read the GST guides</Link>
+      <p className="actions">
+        <a className="button" href={siteConfig.appUrl}>
+          Open the workspace
+        </a>{" "}
+        <Link className="button secondary" href="/how-it-works">
+          See how it works
+        </Link>
       </p>
+
+      <p className="callout">
+        <strong>Local-first by design.</strong> {facts.product.dataLocation}{" "}
+        <Link href="/security">How your data is handled</Link>.
+      </p>
+
+      <figure>
+        <Image
+          src="/workspace.png"
+          alt="The workspace showing a mismatch queue with matched, books-only and 2B-only buckets, statuses, owners and amounts"
+          width={1012}
+          height={640}
+          priority
+          className="screenshot"
+        />
+        <figcaption>
+          The mismatch queue: every bucket, reason and owner for one return period, in the
+          browser.
+        </figcaption>
+      </figure>
 
       <h2>What it does</h2>
       <div className="grid">
@@ -42,6 +69,22 @@ export default function HomePage() {
           <p>
             Matched, matched with differences, in the books only, or in 2B only. Each comes
             with a reason code and a confidence tier.
+          </p>
+        </div>
+        <div className="card">
+          <h3>IMS actions before the 14th</h3>
+          <p>
+            Upload the IMS download and get one suggested Accept, Reject or Pending action per
+            record, with vendor follow-ups for documents missing from IMS.{" "}
+            <Link href="/features">See all features</Link>.
+          </p>
+        </div>
+        <div className="card">
+          <h3>Rule 37A tracker</h3>
+          <p>
+            Compare claimed ITC with supplier GSTR-3B filing status and list the documents that
+            need reversal by 30 September.{" "}
+            <Link href="/guides/rule-37a-explained">Rule 37A explained</Link>.
           </p>
         </div>
         <div className="card">
@@ -71,10 +114,17 @@ export default function HomePage() {
       <ul className="prose">
         <li><Link href="/guides/gstr-2b-reconciliation-explained">GSTR-2B reconciliation explained</Link></li>
         <li><Link href="/guides/itc-mismatch-how-to-fix">ITC mismatches and how to fix them</Link></li>
-        <li><Link href="/guides/gst-notices-and-replies">GST notices and how replies work</Link></li>
         <li><Link href="/guides/ims-explained">IMS explained</Link></li>
+        <li><Link href="/guides/rule-37a-explained">Rule 37A explained</Link></li>
+        <li><Link href="/guides/gst-notices-and-replies">GST notices and how replies work</Link></li>
         <li><Link href="/guides/gst-glossary">Glossary of GST terms</Link></li>
       </ul>
+
+      <p>
+        <Link className="button secondary" href="/faq">
+          Read the FAQ
+        </Link>
+      </p>
     </div>
   );
 }
