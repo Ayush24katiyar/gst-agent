@@ -47,6 +47,9 @@ async def upload_file(
         uploaded_by=LOCAL_USER, content=content,
     )
     db.add(upload)
+    # Insert the parent row first: Postgres enforces invoices.upload_id -> uploads.id,
+    # whereas SQLite silently allowed the old ordering.
+    db.flush()
     for record in records:
         db.add(Invoice(
             id=new_id(), firm_id=LOCAL_FIRM_ID, period_id=period_id, upload_id=upload.id,
