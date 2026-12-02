@@ -9,10 +9,21 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from apps.api.db import LOCAL_FIRM_ID, Base, SessionLocal, engine
 from apps.api.models import Firm
-from apps.api.routers import claims, clients, items, matching, uploads
+from apps.api.routers import (
+    claims,
+    clients,
+    dashboard,
+    ims,
+    items,
+    matching,
+    periods,
+    rule37a,
+    uploads,
+)
 
 
 @asynccontextmanager
@@ -27,11 +38,30 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="GST ITC Resolution Workspace", lifespan=lifespan)
 
+# The Vite dev server runs on :5173; allow it so the UI can call the API directly
+# as well as through the Vite proxy.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-for router in (clients.router, uploads.router, matching.router, items.router, claims.router):
+for router in (
+    clients.router,
+    uploads.router,
+    matching.router,
+    items.router,
+    claims.router,
+    periods.router,
+    dashboard.router,
+    ims.router,
+    rule37a.router,
+):
     app.include_router(router)

@@ -29,6 +29,9 @@ class InvoiceRecord(BaseModel):
     table: str | None = Field(default=None, description="b2b | b2ba | cdnr | cdnra | isd | impg")
     reversal: str | None = None
     itc_available: str | None = None
+    ims_action: str | None = Field(
+        default=None, description="IMS portal action already taken: A | R | P (none means No Action)"
+    )
 
     @property
     def tax_total(self) -> Decimal:

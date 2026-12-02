@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  --color-brand-50: #f2f6fb;
+  --color-brand-100: #e2eaf4;
+  --color-brand-200: #c3d4e8;
+  --color-brand-300: #9ab4d4;
+  --color-brand-400: #6b8cb9;
+  --color-brand-500: #4a6fa0;
+  --color-brand-600: #385885;
+  --color-brand-700: #2d466b;
+  --color-brand-800: #283c5a;
+  --color-brand-900: #1f2d44;
+  --color-brand-950: #141d2c;
+}
+
+@layer base {
+  body {
+    @apply bg-slate-100 text-slate-900 antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "tnum";
+  }
+
+  /* Numbers in tables and amounts should align on the decimal. */
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-xl border border-slate-200 bg-white shadow-sm;
+  }
+
+  .input {
+    @apply h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900
+      placeholder:text-slate-400 outline-none transition
+      focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 disabled:bg-slate-50;
+  }
+
+  .label {
+    @apply mb-1.5 block text-xs font-medium uppercase tracking-wide text-slate-500;
+  }
+}

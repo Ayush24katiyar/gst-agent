@@ -4,8 +4,9 @@ import hashlib
 import tempfile
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, Query, UploadFile
-from recon_core.parsers import parse_gstr2b, parse_purchase_register
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from recon_core.errors import ReconError
+from recon_core.parsers import parse_gstr2b, parse_ims, parse_purchase_register
 from sqlalchemy.orm import Session
 
 from apps.api.db import LOCAL_FIRM_ID, get_db
@@ -18,18 +19,25 @@ router = APIRouter(prefix="/api", tags=["uploads"])
 @router.post("/periods/{period_id}/uploads", status_code=201)
 async def upload_file(
     period_id: str,
-    kind: str = Query(pattern="^(2b|books)$"),
+    kind: str = Query(pattern="^(2b|books|ims)$"),
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
 ):
-    owned(db, Period, period_id)
+    period = owned(db, Period, period_id)
     content = await file.read()
     checksum = hashlib.sha256(content).hexdigest()
     with tempfile.NamedTemporaryFile(suffix=Path(file.filename or "upload").suffix, delete=False) as tmp:
         tmp.write(content)
         tmp_path = Path(tmp.name)
     try:
-        records = parse_gstr2b(tmp_path) if kind == "2b" else parse_purchase_register(tmp_path)
+        if kind == "2b":
+            records = parse_gstr2b(tmp_path, expected_period=period.fp)
+        elif kind == "ims":
+            records = parse_ims(tmp_path, expected_period=period.fp)
+        else:
+            records = parse_purchase_register(tmp_path)
+    except ReconError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     finally:
         tmp_path.unlink(missing_ok=True)
 
@@ -50,7 +58,7 @@ async def upload_file(
             taxable_value=float(record.taxable_value), igst=float(record.igst),
             cgst=float(record.cgst), sgst=float(record.sgst), cess=float(record.cess),
             document_type=record.document_type, table_name=record.table,
-            itc_available=record.itc_available,
+            itc_available=record.itc_available, ims_action=record.ims_action,
         ))
     db.commit()
     return {"upload_id": upload.id, "records": len(records), "checksum": checksum}

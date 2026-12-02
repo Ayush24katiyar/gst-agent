@@ -16,6 +16,7 @@ from apps.api.models import (
     MatchRun,
     MismatchItem,
     Period,
+    Supplier3bStatus,
     Upload,
 )
 
@@ -40,6 +41,11 @@ def delete_client(db: Session, client: Client) -> None:
                                            table.period_id.in_(period_ids)))
         db.execute(delete(Period).where(Period.firm_id == LOCAL_FIRM_ID,
                                         Period.client_id == client.id))
+    gstin_ids = [g.id for g in db.scalars(select(Gstin).where(
+        Gstin.firm_id == LOCAL_FIRM_ID, Gstin.client_id == client.id)).all()]
+    if gstin_ids:
+        db.execute(delete(Supplier3bStatus).where(
+            Supplier3bStatus.gstin_id.in_(gstin_ids)))
     db.execute(delete(Gstin).where(Gstin.firm_id == LOCAL_FIRM_ID,
                                    Gstin.client_id == client.id))
     db.delete(client)
