@@ -1,6 +1,6 @@
 FROM python:3.12-slim
 WORKDIR /app
-COPY pyproject.toml uv.lock ./
+COPY pyproject.toml uv.lock README.md ./
 COPY packages ./packages
 COPY apps/__init__.py ./apps/__init__.py
 COPY apps/api ./apps/api
